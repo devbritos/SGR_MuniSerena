@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from activities.models import Activity, Evidence
 from agenda.models import Commitment
+from atenciones.models import Attention, AttentionFollowUp, AttentionType, SubAttention
 from analytics.calculations import calcular_porcentaje_esperado, obtener_semaforo_funcionarios
 from configuration.models import Goal, Measuring, Period
 from personal.models import Delegation, Functionary, Position
@@ -47,6 +48,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--dry-run', action='store_true')
         parser.add_argument('--with-commitments', action='store_true')
+        parser.add_argument('--with-attentions', action='store_true')
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -69,7 +71,8 @@ class Command(BaseCommand):
         expected = calcular_porcentaje_esperado(period, today)
         position, _ = Position.objects.get_or_create(name='DEMO · Gestor de atenciones')
         reviewer_position, _ = Position.objects.get_or_create(name='DEMO · Revisor sin metas')
-        with_commitments = options['with_commitments'] or Goal.objects.filter(
+        with_attentions = options['with_attentions'] or Goal.objects.filter(position=position, period=period, measuring__code='DEMO-SEM-RESUELTAS').exists()
+        with_commitments = with_attentions or options['with_commitments'] or Goal.objects.filter(
             position=position, period=period, measuring__code='DEMO-SEM-CUMPLIDOS',
         ).exists()
         measures = []
@@ -79,6 +82,8 @@ class Command(BaseCommand):
             ('IN', 'Informes entregados', 20, 'informes'),
         ):
             configured_weight = {'AT': 40, 'VI': 20, 'IN': 15}[suffix] if with_commitments else weight
+            if with_attentions:
+                configured_weight = {'AT': 30, 'VI': 15, 'IN': 10}[suffix]
             measuring, _ = Measuring.objects.get_or_create(code=f'DEMO-SEM-{suffix}', defaults={
                 'service': f'DEMO · {name}',
                 'measurable_item': 'Indicador ficticio de demostración. No representa trabajo municipal real.',
@@ -88,7 +93,8 @@ class Command(BaseCommand):
             goal, _ = Goal.objects.get_or_create(position=position, period=period, measuring=measuring, defaults={
                 'target_value': 100, 'weight': configured_weight, 'unity': unit,
             })
-            if goal.target_value != 100 or goal.weight not in (weight, configured_weight) or not goal.validity or goal.deleted_at:
+            allowed_weights = (weight, configured_weight, {'AT': 40, 'VI': 20, 'IN': 15}[suffix])
+            if goal.target_value != 100 or goal.weight not in allowed_weights or not goal.validity or goal.deleted_at:
                 raise CommandError('Las metas DEMO fueron modificadas. No se sobrescriben.')
             if goal.weight != configured_weight:
                 goal.weight = configured_weight
@@ -163,6 +169,29 @@ class Command(BaseCommand):
                     ))
             existing = set(Commitment.objects.filter(submission_token__in=[obj.submission_token for obj in pending]).values_list('submission_token', flat=True))
             Commitment.objects.bulk_create([obj for obj in pending if obj.submission_token not in existing])
+        if with_attentions:
+            item, _ = Measuring.objects.get_or_create(code='DEMO-SEM-RESUELTAS', defaults={
+                'service': 'DEMO · Atenciones resueltas', 'calculation_method': Measuring.Calculation.ATTENTIONS_DONE,
+                'measurable_item': 'Resoluciones ficticias acreditadas al responsable del seguimiento en el trimestre de su cierre.',
+            })
+            if item.calculation_method != Measuring.Calculation.ATTENTIONS_DONE:
+                raise CommandError('El indicador DEMO de resoluciones tiene otro cálculo. No se modifica.')
+            Goal.objects.get_or_create(position=position, period=period, measuring=item, defaults={'target_value': 10, 'weight': 20, 'unity': 'atenciones'})
+            kind, _ = AttentionType.objects.get_or_create(code='DEMO-SEM-CIERRE', defaults={'name': 'DEMO · Resolución de solicitudes'})
+            subtype, _ = SubAttention.objects.get_or_create(code='DEMO-SEM-CIERRE', defaults={'name': 'DEMO · Caso resuelto', 'attention_type': kind})
+            for color, fn in people:
+                for index in range({'VERDE': 10, 'AMARILLO': 5, 'ROJO': 1}[color]):
+                    attention, created = Attention.objects.get_or_create(functionary=fn, attention_type=kind,
+                        description=f'DEMO {marker} · Resolución ficticia {index + 1}', defaults={
+                            'delegation': fn.delegation, 'sub_attention': subtype, 'followup_responsible': fn,
+                            'requester_name': f'Persona ficticia {index + 1}', 'status': Attention.Status.CLOSED,
+                            'closed_at': timezone.now(), 'closure_outcome': Attention.Outcome.RESOLVED,
+                            'closure_details': 'DEMO · Solicitud ficticia resuelta para probar el indicador.',
+                        })
+                    if created:
+                        AttentionFollowUp.objects.create(attention=attention, author=fn, note='DEMO · Cierre ficticio de prueba.',
+                            status=Attention.Status.CLOSED, responsible=fn, closure_outcome=Attention.Outcome.RESOLVED,
+                            closure_details=attention.closure_details)
         data, unmatched = obtener_semaforo_funcionarios([fn for _, fn in people], period, expected)
         for (color, fn), result in zip(people, data):
             expected_color = {'VERDE': 'green', 'AMARILLO': 'yellow', 'ROJO': 'red'}[color]
@@ -171,6 +200,8 @@ class Command(BaseCommand):
             self.stdout.write(f'{color}: {fn.full_name} | avance {result["achieved_percentage"]}% | esperado {expected:.2f}%')
             if with_commitments:
                 self.stdout.write(f'  Compromisos: {result["commitments"]["done_percentage"]:.1f}% cumplidos / {result["commitments"]["pending_percentage"]:.1f}% pendientes')
+            if with_attentions:
+                self.stdout.write(f'  Atenciones resueltas: {result["completed_attentions"]} | meta 10 | peso 20% (solo DEMO)')
         self.stdout.write(f'PERIODO {period.pk}: {start} al {end} (no altera el período vigente)')
         self.stdout.write(f'ABRIR http://127.0.0.1:8000/dashboard/semaforo/?period={period.pk}&q=DEMO')
         if options['dry_run']:

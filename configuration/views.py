@@ -9,10 +9,12 @@ from django.urls import reverse_lazy
 from django.shortcuts import get_object_or_404, redirect, render
 from django.core.paginator import Paginator
 from django.utils import timezone
+from django.db.models import Count, Q
 
 from .models import Goal, Measuring, Period
 from personal.models import Position
 from .forms import GoalForm, MeasuringForm, PeriodForm
+from .periods import default_period
 from core.mixins import AdminRequiredMixin
 from core.exports import excel_response
 from core.lists import (
@@ -272,6 +274,17 @@ class GoalCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
     template_name = 'configuration/goal_form.html'
     success_url = reverse_lazy('configuration:goal_list')
 
+    def get_initial(self):
+        initial = super().get_initial()
+        value = self.request.GET.get('period', '')
+        period = Period.objects.filter(pk=value, deleted_at__isnull=True).first() if value.isdigit() else default_period(Period.objects.all())
+        if period:
+            initial['period'] = period.pk
+        measuring = self.request.GET.get('measuring', '')
+        if measuring.isdigit() and Measuring.objects.filter(pk=measuring, validity=True, deleted_at__isnull=True).exists():
+            initial['measuring'] = int(measuring)
+        return initial
+
     @transaction.atomic
     def form_valid(self, form):
         goal, position_count = _save_goal_for_positions(form)
@@ -374,6 +387,13 @@ class MeasuringCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
     template_name = 'configuration/measuring_form.html'
     success_url = reverse_lazy('configuration:measuring_list')
 
+    def get_success_url(self):
+        value = self.request.GET.get('period', '')
+        if value.isdigit() and Period.objects.filter(pk=value, deleted_at__isnull=True).exists():
+            from django.urls import reverse
+            return f'{reverse("configuration:goal_create")}?period={value}&measuring={self.object.pk}'
+        return super().get_success_url()
+
     def form_valid(self, form):
         response = super().form_valid(form)
         if self.request.GET.get('modal') == '1':
@@ -426,9 +446,61 @@ class PeriodCreateView(LoginRequiredMixin, AdminRequiredMixin, CreateView):
     model = Period
     form_class = PeriodForm
     template_name = 'configuration/period_form.html'
-    success_url = reverse_lazy('configuration:goal_list')
+    success_url = reverse_lazy('configuration:period_list')
 
     def form_valid(self, form):
         response = super().form_valid(form)
         messages.success(self.request, 'Período registrado correctamente.')
         return response
+
+
+class PeriodUpdateView(LoginRequiredMixin, AdminRequiredMixin, UpdateView):
+    model = Period
+    form_class = PeriodForm
+    template_name = 'configuration/period_form.html'
+    success_url = reverse_lazy('configuration:period_list')
+
+    def get_queryset(self):
+        return Period.objects.filter(deleted_at__isnull=True)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, 'Configuración del período actualizada. Su vigencia se determina por las fechas.')
+        return response
+
+
+class PeriodListView(ListControlsMixin, LoginRequiredMixin, AdminRequiredMixin, ListView):
+    model = Period
+    template_name = 'configuration/period_list.html'
+    context_object_name = 'periods'
+    paginate_by = 20
+
+    def get_queryset(self):
+        today = timezone.localdate()
+        queryset = Period.objects.filter(deleted_at__isnull=True).annotate(
+            goal_count=Count('goals', filter=Q(goals__deleted_at__isnull=True), distinct=True),
+        )
+        state = self.request.GET.get('state', '')
+        if state == 'current':
+            queryset = queryset.filter(status=True, start_date__lte=today, end_date__gte=today).exclude(semaphore='DEMO')
+        elif state == 'upcoming':
+            queryset = queryset.filter(start_date__gt=today).exclude(semaphore='DEMO')
+        elif state == 'past':
+            queryset = queryset.filter(end_date__lt=today).exclude(semaphore='DEMO')
+        elif state == 'disabled':
+            queryset = queryset.filter(status=False).exclude(semaphore='DEMO')
+        elif state == 'demo':
+            queryset = queryset.filter(semaphore='DEMO')
+        return search_queryset(queryset, self.request.GET.get('q'), 'name', 'version_parameter').order_by('-start_date', '-pk')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = timezone.localdate()
+        available = Period.objects.filter(deleted_at__isnull=True)
+        current = available.filter(status=True, start_date__lte=today, end_date__gte=today).exclude(semaphore='DEMO')
+        context.update(default_period=default_period(available), current_count=current.count(),
+            selected_state=self.request.GET.get('state', ''), search_query=self.request.GET.get('q', ''))
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        context['query_params'] = params.urlencode()
+        return context

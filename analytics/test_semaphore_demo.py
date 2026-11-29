@@ -83,3 +83,16 @@ class SemaphoreDemoTests(TestCase):
         self.assertFalse(Activity.objects.exists())
         from django.core.files.storage import default_storage
         self.assertFalse(default_storage.exists('evidences/demo_semaforo/respaldo_ficticio.pdf'))
+
+    def test_resolved_attention_demo_is_reproducible_and_has_one_hundred_percent_weight(self):
+        from atenciones.models import Attention, AttentionFollowUp
+        from django.db.models import Sum
+        self.seed(with_attentions=True)
+        self.seed(with_attentions=True)
+        self.assertEqual(Attention.objects.count(), 16)
+        self.assertEqual(AttentionFollowUp.objects.count(), 16)
+        self.assertEqual(Goal.objects.count(), 6)
+        self.assertEqual(Goal.objects.aggregate(total=Sum('weight'))['total'], 100)
+        period = Period.objects.get(semaphore='DEMO')
+        metrics, _ = obtener_semaforo_funcionarios(Functionary.objects.all(), period, calcular_porcentaje_esperado(period))
+        self.assertEqual({item['completed_attentions'] for item in metrics if item['has_active_goals']}, {10, 5, 1})

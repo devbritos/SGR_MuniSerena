@@ -499,12 +499,12 @@ class PeriodCreateEntryPointTests(TestCase):
 
         self.assertEqual(goals_response.status_code, 200)
         self.assertContains(goals_response, 'Crear período')
-        self.assertContains(goals_response, 'Nuevo período')
+        self.assertContains(goals_response, 'Configurar semáforo')
         self.assertEqual(period_response.status_code, 200)
         self.assertContains(period_response, 'Fecha de inicio')
         self.assertContains(period_response, 'Fecha de término')
         self.assertContains(period_response, 'Máximo de días computables')
-        self.assertContains(period_response, 'Período activo')
+        self.assertContains(period_response, 'Habilitado para evaluación')
 
 
 class PeriodFormTests(TestCase):

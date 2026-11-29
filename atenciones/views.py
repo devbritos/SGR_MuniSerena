@@ -534,6 +534,9 @@ class AttentionDetailView(LoginRequiredMixin, FunctionaryRequiredMixin, View):
                 for field in ('status', 'followup_responsible', 'next_action', 'next_contact_date', 'closure_outcome', 'closure_details'):
                     setattr(attention, field, data[field])
                 attention.closed_at = timezone.now() if attention.status == Attention.Status.CLOSED else None
+                attention.completion_functionary_id = (
+                    attention.followup_responsible_id or attention.functionary_id
+                ) if attention.status == Attention.Status.CLOSED and attention.closure_outcome == Attention.Outcome.RESOLVED else None
                 attention.full_clean()
                 attention.save()
                 AttentionFollowUp.objects.create(

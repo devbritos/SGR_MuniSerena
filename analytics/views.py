@@ -17,6 +17,7 @@ from .calculations import (
 )
 from .commitment_metrics import combine_commitment_metrics
 from configuration.models import Period
+from configuration.periods import default_period
 
 
 def _active_functionary_admin(user):
@@ -115,7 +116,7 @@ def delegation_dashboard(request):
             raise Http404
         period = get_object_or_404(periods, pk=int(requested_period))
     else:
-        period = periods.filter(status=True).first() or periods.first()
+        period = default_period(periods)
     delegations = Delegation.objects.filter(
         deleted_at__isnull=True,
     ).annotate(
@@ -200,6 +201,8 @@ def delegation_dashboard(request):
                 'status_label': status_label,
                 'commitments': combine_commitment_metrics(item['commitments'] for item in metrics),
                 'has_commitment_goals': any(item['has_commitment_goals'] for item in metrics),
+                'completed_attentions': sum(item['completed_attentions'] for item in metrics),
+                'has_attention_goal': any(item['has_attention_goal'] for item in metrics),
             })
     else:
         delegation_summaries = [
@@ -251,10 +254,7 @@ def user_dashboard(request):
 
     today = timezone.localdate()
     month_start = _month_start()
-    period = Period.objects.filter(
-        status=True,
-        deleted_at__isnull=True,
-    ).order_by('-start_date').first()
+    period = default_period(Period.objects.all())
     indicador = obtener_indicador_funcionario(funcionario, period) if period else None
     my_commitments = funcionario.commitments.filter(deleted_at__isnull=True)
     open_commitments = my_commitments.exclude(state=Commitment.State.DONE)

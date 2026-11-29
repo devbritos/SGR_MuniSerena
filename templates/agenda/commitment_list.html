@@ -96,7 +96,7 @@
                         <option value="">Todos los períodos</option>
                         {% for period_option in periods %}
                         <option value="{{ period_option.pk }}" {% if selected_period_id == period_option.pk|stringformat:"s" %}selected{% endif %}>
-                            {{ period_option.start_date|date:"d/m/Y" }} al {{ period_option.end_date|date:"d/m/Y" }} · {% if period_option.status %}Vigente{% else %}Histórico{% endif %}
+                            {{ period_option.display_label }}
                         </option>
                         {% endfor %}
                     </select>

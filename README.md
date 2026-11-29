@@ -18,6 +18,37 @@ Este proyecto fue desarrollado para la asignatura Programación Back End (TI3041
 - Inicio de sesión y permisos según la cuenta y el rol.
 - Páginas personalizadas para errores HTTP 400, 403, 404 y 500, también en desarrollo.
 
+## Configuración del semáforo y atenciones resueltas
+
+La administración se concentra en **Configurar semáforo → Períodos → Indicadores → Metas por cargo**.
+La casilla de habilitación no determina la vigencia por sí sola: un período pasado se muestra
+como **Finalizado** y uno futuro como **Programado**. El período predeterminado es el habilitado
+en fecha con inicio más reciente; si no existe, se consulta el último finalizado habilitado.
+Los períodos futuros y de demostración no se eligen automáticamente. Las fechas de períodos
+que ya tienen metas no se trasladan desde el formulario de edición.
+
+La regla incorporada para atenciones, confirmada por el usuario, es:
+
+- Cada atención `CLOSED` con resultado `RESOLVED` cuenta una vez según `closed_at`.
+- Se acredita al responsable del seguimiento al cerrar; si no existe, a quien la registró.
+- La acreditación queda conservada en `completion_functionary`; una reasignación posterior no mueve ese logro.
+- Orientaciones, derivaciones, otros cierres y registros eliminados no aportan a este indicador.
+- El aporte es `resueltas / meta × ponderación`, limitado por la regla de cumplimiento existente.
+  No se agrega un bono fijo ni se asignan ponderaciones a cargos reales automáticamente.
+- Las metas inactivas no consumen ponderación y solo puede configurarse una meta activa
+  de atenciones resueltas por cargo y período.
+
+La guía del proyecto respalda el cálculo por meta y ponderación (RF-023/024, RN-003/004/005;
+páginas 9, 12 y 27). El Excel muestra metas y pesos diferentes por cargo, pero no un bono
+universal por cerrar una atención; su registro de atenciones realizadas no define por sí solo
+el nuevo criterio de cierre. El descriptor detalla funciones, sin asignar puntos por resolución.
+El tope de 150% mencionado en la guía es un límite de cumplimiento, no puntos por atención;
+este incremento conserva el límite ya utilizado por el sistema.
+
+`python manage.py configurar_atenciones_resueltas` agrega el indicador al catálogo sin crear metas.
+`python manage.py crear_demo_semaforo --with-attentions` añade ejemplos ficticios al trimestre DEMO;
+ambos comandos admiten `--dry-run` y no modifican metas reales.
+
 ## Tecnologías
 
 - Python

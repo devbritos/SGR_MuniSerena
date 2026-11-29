@@ -1,9 +1,20 @@
 from django import forms
 from django.db.models import Q
+from django.utils import timezone
 
 from personal.models import Position
 
 from .models import Goal, Measuring, Period
+from .periods import default_period
+
+
+class MeasuringChoiceSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        item = getattr(value, 'instance', None)
+        if item:
+            option['attrs']['data-source'] = item.calculation_method
+        return option
 
 
 class MeasuringForm(forms.ModelForm):
@@ -58,6 +69,8 @@ class MeasuringForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         method = data.get('calculation_method')
+        if self.instance.pk and method != self.instance.calculation_method and Goal.objects.filter(measuring=self.instance, deleted_at__isnull=True).exists():
+            self.add_error('calculation_method', 'Este indicador ya tiene metas. Crea otro indicador para cambiar el origen del cálculo sin alterar los períodos existentes.')
         if self.instance.pk and method in (Measuring.Calculation.COMMITMENTS_DONE, Measuring.Calculation.COMMITMENTS_PENDING):
             targets = Goal.objects.filter(measuring=self.instance, deleted_at__isnull=True).values_list('target_value', flat=True)
             if any(target <= 0 or target > 100 or (method == Measuring.Calculation.COMMITMENTS_PENDING and target >= 50) for target in targets):
@@ -107,7 +120,7 @@ class GoalForm(forms.ModelForm):
             'unity',
         ]
         widgets = {
-            'measuring': forms.Select(
+            'measuring': MeasuringChoiceSelect(
                 attrs={
                     'class': 'form-select',
                     'aria-describedby': 'id_measuring_helptext',
@@ -188,7 +201,16 @@ class GoalForm(forms.ModelForm):
         self.fields['measuring'].queryset = active_measuring.distinct()
         self.fields['period'].queryset = self.fields['period'].queryset.filter(
             deleted_at__isnull=True,
-        )
+        ).order_by('-start_date', '-pk')
+        self.fields['period'].label_from_instance = lambda period: period.display_label
+        self.fields['measuring'].label_from_instance = lambda measuring: measuring.service
+        if self.instance.pk:
+            self.fields['period'].disabled = True
+            self.fields['period'].help_text = 'La meta conserva su período. Para otro trimestre, crea una meta nueva.'
+        elif not self.initial.get('period'):
+            current = default_period(Period.objects.all())
+            if current:
+                self.initial['period'] = current.pk
 
     def clean(self):
         cleaned_data = super().clean()
@@ -217,6 +239,11 @@ class GoalForm(forms.ModelForm):
             grouped_goals = Goal.objects.none()
 
         for position in positions:
+            if measuring.calculation_method == Measuring.Calculation.ATTENTIONS_DONE and cleaned_data.get('validity') and Goal.objects.filter(
+                position=position, period=period, validity=True, deleted_at__isnull=True,
+                measuring__calculation_method=Measuring.Calculation.ATTENTIONS_DONE, measuring__validity=True, measuring__deleted_at__isnull=True,
+            ).exclude(pk__in=grouped_goals.values('pk')).exists():
+                self.add_error('measuring', f'El cargo "{position.name}" ya tiene una meta de atenciones resueltas. Edita la existente para evitar duplicar el aporte.')
             existing_goals = Goal.objects.filter(
                 position=position,
                 measuring=measuring,
@@ -238,9 +265,10 @@ class GoalForm(forms.ModelForm):
                     position=position,
                     period=period,
                     deleted_at__isnull=True,
+                    validity=True, measuring__validity=True, measuring__deleted_at__isnull=True,
                 ).exclude(pk__in=grouped_goals.values('pk')).values_list('weight', flat=True)
             )
-            if existing_weight + weight > 100:
+            if cleaned_data.get('validity') and measuring.validity and not measuring.deleted_at and existing_weight + weight > 100:
                 self.add_error(
                     'weight',
                     (
@@ -267,6 +295,8 @@ class GoalForm(forms.ModelForm):
         measuring = self.cleaned_data.get('measuring')
         if measuring and measuring.is_commitment_percentage:
             return '%'
+        if measuring and measuring.calculation_method == Measuring.Calculation.ATTENTIONS_DONE:
+            return 'atenciones'
         unity = (self.cleaned_data.get('unity') or '').strip()
         if not unity:
             raise forms.ValidationError('Debe indicar la unidad de medida.')
@@ -274,9 +304,14 @@ class GoalForm(forms.ModelForm):
 
 
 class PeriodForm(forms.ModelForm):
+    kind = forms.ChoiceField(choices=[('quarter', 'Trimestre calendario'), ('custom', 'Fechas personalizadas')], required=False, label='Tipo de período', widget=forms.Select(attrs={'class': 'form-select'}))
+    year = forms.IntegerField(required=False, min_value=1000, max_value=9999, label='Año', widget=forms.NumberInput(attrs={'class': 'form-control'}))
+    quarter = forms.ChoiceField(choices=[('1', '1.º · Enero a marzo'), ('2', '2.º · Abril a junio'), ('3', '3.º · Julio a septiembre'), ('4', '4.º · Octubre a diciembre')], required=False, label='Trimestre', widget=forms.Select(attrs={'class': 'form-select'}))
+
     class Meta:
         model = Period
         fields = [
+            'name',
             'start_date',
             'end_date',
             'status',
@@ -286,6 +321,7 @@ class PeriodForm(forms.ModelForm):
             'semaphore',
         ]
         widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Opcional: por ejemplo, Evaluación del equipo territorial'}),
             'start_date': forms.DateInput(
                 attrs={
                     'type': 'date',
@@ -323,7 +359,7 @@ class PeriodForm(forms.ModelForm):
         labels = {
             'start_date': 'Fecha de inicio',
             'end_date': 'Fecha de término',
-            'status': 'Período activo',
+            'status': 'Habilitado para evaluación',
             'minimum_threshold': 'Umbral mínimo',
             'maximum_computable_days': 'Máximo de días computables',
             'version_parameter': 'Versión del parámetro',
@@ -332,15 +368,44 @@ class PeriodForm(forms.ModelForm):
         help_texts = {
             'start_date': 'Primer día incluido en el período de medición.',
             'end_date': 'Último día incluido. No puede ser anterior a la fecha de inicio.',
-            'status': 'El período activo se usa para calcular el avance y el semáforo.',
-            'minimum_threshold': 'Valor mínimo usado por la configuración del período.',
+            'status': 'Permite usar esta configuración. Solo aparece vigente cuando hoy está entre sus fechas de inicio y término.',
+            'minimum_threshold': 'Referencia interna heredada; no modifica los colores del semáforo.',
             'maximum_computable_days': 'Se calcula automáticamente contando la fecha de inicio y la de término.',
             'version_parameter': 'Etiqueta para identificar la versión de esta configuración.',
-            'semaphore': 'Referencia de configuración del semáforo para este período.',
+            'semaphore': 'Referencia interna de configuración. No modifica por sí sola los colores.',
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        today = timezone.localdate()
+        for key in ('start_date', 'end_date', 'version_parameter', 'semaphore', 'maximum_computable_days', 'minimum_threshold'):
+            self.fields[key].required = False
+        self.dates_locked = bool(self.instance.pk and self.instance.goals.exists())
+        if not self.instance.pk:
+            self.initial.update(kind='quarter', year=today.year, quarter=str((today.month - 1) // 3 + 1), status=True)
+        else:
+            self.initial.update(kind='quarter' if self.instance.quarter_label else 'custom', year=self.instance.start_date.year,
+                                quarter=str((self.instance.start_date.month - 1) // 3 + 1))
+        if self.dates_locked:
+            for key in ('kind', 'year', 'quarter', 'start_date', 'end_date'):
+                self.fields[key].disabled = True
+        self.order_fields(['kind', 'year', 'quarter', 'name', 'start_date', 'end_date', 'status',
+                           'maximum_computable_days', 'version_parameter', 'semaphore', 'minimum_threshold'])
 
     def clean(self):
         cleaned_data = super().clean()
+        if cleaned_data.get('kind') == 'quarter':
+            from calendar import monthrange
+            from datetime import date
+            year, quarter = cleaned_data.get('year'), cleaned_data.get('quarter')
+            if not year:
+                self.add_error('year', 'Indica el año del trimestre.')
+            if not quarter:
+                self.add_error('quarter', 'Selecciona el trimestre.')
+            if year and quarter:
+                month = int(quarter) * 3
+                cleaned_data['start_date'] = date(year, month - 2, 1)
+                cleaned_data['end_date'] = date(year, month, monthrange(year, month)[1])
         start_date = cleaned_data.get('start_date')
         end_date = cleaned_data.get('end_date')
         minimum_threshold = cleaned_data.get('minimum_threshold')
@@ -350,24 +415,31 @@ class PeriodForm(forms.ModelForm):
                 'minimum_threshold',
                 'El umbral mínimo no puede ser negativo.',
             )
+        if not start_date:
+            self.add_error('start_date', 'Indica la fecha de inicio.')
+        if not end_date:
+            self.add_error('end_date', 'Indica la fecha de término.')
+        for field, value in (('start_date', start_date), ('end_date', end_date)):
+            if value and value.year < 1000:
+                self.add_error(field, 'Usa un año de cuatro dígitos (1000 o posterior).')
         if start_date and end_date and end_date < start_date:
             self.add_error('end_date', 'La fecha de término no puede ser anterior a la de inicio.')
         elif start_date and end_date:
             cleaned_data['maximum_computable_days'] = (end_date - start_date).days + 1
+            duplicates = Period.objects.filter(start_date=start_date, end_date=end_date, deleted_at__isnull=True).exclude(pk=self.instance.pk).exclude(semaphore='DEMO')
+            if duplicates.exists() and cleaned_data.get('semaphore') != 'DEMO':
+                self.add_error(None, 'Ya existe un período con estas fechas. Utiliza el existente para configurar las metas y evitar duplicados.')
+        cleaned_data['minimum_threshold'] = minimum_threshold or 0
 
         return cleaned_data
 
     def clean_version_parameter(self):
         value = (self.cleaned_data.get('version_parameter') or '').strip()
-        if not value:
-            raise forms.ValidationError('Debe indicar la versión del parámetro.')
-        return value
+        return value or str(self.cleaned_data.get('year') or timezone.localdate().year)
 
     def clean_semaphore(self):
         value = (self.cleaned_data.get('semaphore') or '').strip()
-        if not value:
-            raise forms.ValidationError('Debe indicar el parámetro del semáforo.')
-        return value
+        return value or 'SGR'
 
     def save(self, commit=True):
         period = super().save(commit=False)

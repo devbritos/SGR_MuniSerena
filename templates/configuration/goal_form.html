@@ -1,38 +1,22 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-
-{% block title %}{% if object %}Editar meta{% else %}Nueva meta{% endif %} — SGR{% endblock %}
-
+{% block title %}{% if object %}Editar{% else %}Nueva{% endif %} meta · SGR{% endblock %}
 {% block content %}
-<main class="container py-4 py-lg-5" style="max-width: 920px;">
-    <header class="mb-4">
-        <a href="{% url 'configuration:goal_list' %}" class="small text-decoration-none">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a ponderaciones
-        </a>
-        <div class="mt-3">
-            <p class="text-uppercase text-danger small fw-bold mb-2">Configuración</p>
-            <h1 class="h2 fw-bold mb-2">{% if object %}Editar meta{% else %}Nueva meta{% endif %}</h1>
-            <p class="text-muted mb-0">Asigna un objetivo medible a uno o más cargos y define cuánto aporta al cumplimiento de cada uno.</p>
-        </div>
-    </header>
-
-    <section class="card border-0 form-card">
-        <div class="card-header bg-municipal text-white">
-            <h2 class="h5 mb-1"><i class="bi bi-bullseye me-2" aria-hidden="true"></i>Datos de la meta</h2>
-            <p class="small text-white-50 mb-0">Revisa los cargos, el período y el porcentaje antes de guardar.</p>
-        </div>
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                {{ form|crispy }}
-                <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <a href="{% url 'configuration:goal_list' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{% if object %}Guardar cambios{% else %}Crear meta{% endif %}
-                    </button>
-                </div>
-            </form>
-        </div>
-    </section>
+<main class="container py-3" style="max-width:1000px">
+    {% include 'configuration/_setup_nav.html' %}
+    <header class="mb-4"><h1 class="h3">{% if object %}Editar meta{% else %}Nueva meta por cargo{% endif %}</h1><p class="text-muted mb-0">Define un objetivo y su peso en la evaluación. Las cantidades logradas se obtienen del origen del indicador.</p></header>
+    <form method="post" class="card p-3 p-md-4" data-goal-setup data-prevent-double-submit>
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert"><strong>No se guardó la meta.</strong>{{ form.non_field_errors }}{% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}</div>{% endif %}
+        <section class="mb-4"><h2 class="h5 mb-3">1. Período y cargos responsables</h2>{{ form.period|as_crispy_field }}
+            <label for="goal-position-search" class="form-label small">Encontrar un cargo</label><input id="goal-position-search" class="form-control mb-3" type="search" placeholder="Escribe parte del nombre del cargo" data-position-search>
+            <div class="border rounded p-3" style="max-height:280px;overflow:auto" data-position-options>{{ form.positions|as_crispy_field }}</div><p class="small text-muted mt-2" data-position-count role="status"></p>
+            <p class="small text-muted mb-0">Si seleccionas varios cargos, compartirán esta meta. Editarla después actualizará sus cargos vinculados.</p>
+        </section>
+        <section class="border-top pt-4 mb-4"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">2. Qué se evalúa y cuánto se espera</h2><a class="small" href="{% url 'configuration:measuring_create' %}{% if form.period.value %}?period={{ form.period.value|urlencode }}{% endif %}">Crear indicador</a></div>{{ form.measuring|as_crispy_field }}<p class="small text-muted" data-source-explanation></p><div class="row"><div class="col-md-7">{{ form.target_value|as_crispy_field }}</div><div class="col-md-5">{{ form.unity|as_crispy_field }}</div></div></section>
+        <section class="border-top pt-4 mb-4"><h2 class="h5 mb-3">3. Cuánto aporta al semáforo</h2><div class="row"><div class="col-md-6">{{ form.weight|as_crispy_field }}</div><div class="col-md-6 align-self-center"><p class="small text-muted mb-0">Las metas activas del cargo y período deben completar el 100%. La ponderación define su aporte; no son puntos fijos por cada atención o compromiso.</p></div></div>{{ form.validity|as_crispy_field }}</section>
+        <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3"><a class="btn btn-outline-secondary" href="{% url 'configuration:goal_list' %}{% if form.period.value %}?period={{ form.period.value|urlencode }}{% endif %}">Cancelar</a><button type="submit" class="btn btn-primary">{% if object %}Guardar cambios{% else %}Crear meta{% endif %}</button></div>
+    </form>
 </main>
-{% endblock content %}
+{% endblock %}
+{% block extra_scripts %}<script>{% include 'configuration/_goal_setup.js.html' %}</script>{% endblock %}

@@ -1,0 +1,15 @@
+(function(){function setup(){document.querySelectorAll('[data-goal-setup]').forEach(function(form){
+ if(form.dataset.bound)return;form.dataset.bound='1';
+ const search=form.querySelector('[data-position-search]'),options=form.querySelector('[data-position-options]'),count=form.querySelector('[data-position-count]');
+ function normalize(value){return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+ function filter(){const query=normalize(search.value);let selected=0;options.querySelectorAll('.form-check').forEach(function(row){const input=row.querySelector('input[type=checkbox]');if(input&&input.checked)selected++;row.hidden=!(input&&input.checked)&&!normalize(row.textContent).includes(query);});count.textContent=selected+' cargo(s) seleccionado(s).';}
+ search.addEventListener('input',filter);options.addEventListener('change',filter);filter();
+ const measuring=form.querySelector('[name=measuring]'),unit=form.querySelector('[name=unity]'),target=form.querySelector('[name=target_value]'),explanation=form.querySelector('[data-source-explanation]');let lastAuto=false;
+ function source(){const option=measuring.options[measuring.selectedIndex],method=option?option.dataset.source:'';const percentage=method==='COMMITMENTS_DONE'||method==='COMMITMENTS_PENDING',attention=method==='ATTENTIONS_DONE';
+  unit.readOnly=percentage||attention;if(percentage)unit.value='%';else if(attention)unit.value='atenciones';else if(lastAuto)unit.value='';lastAuto=percentage||attention;
+  if(percentage){target.max='100';target.placeholder=method==='COMMITMENTS_PENDING'?'Ej.: 10 para máximo 10% de pendientes':'Ej.: 80 para 80% de cumplidos';explanation.textContent='Se actualiza automáticamente desde la agenda. No necesitas registrar otra actividad.';}
+  else if(attention){target.removeAttribute('max');target.placeholder='Cantidad de atenciones que se espera resolver';explanation.textContent='Cuenta una vez las atenciones cerradas como Solicitud resuelta, según su fecha de cierre. Se acredita al responsable del seguimiento o, si no existe, a quien la registró.';}
+  else{target.removeAttribute('max');target.placeholder='Cantidad que se espera lograr';explanation.textContent='Suma las cantidades de las actividades validadas y con su última evidencia aprobada.';}
+ }
+ measuring.addEventListener('change',source);source();
+});}document.addEventListener('DOMContentLoaded',setup);document.addEventListener('sgr:page-updated',setup);setup();})();

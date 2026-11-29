@@ -1,38 +1,19 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-
-{% block title %}Nuevo período de medición — SGR{% endblock %}
-
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} período · SGR{% endblock %}
 {% block content %}
-<main class="container py-4 py-lg-5" style="max-width: 920px;">
-    <header class="mb-4">
-        <a href="{% url 'configuration:goal_list' %}" class="small text-decoration-none">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a ponderaciones
-        </a>
-        <div class="mt-3">
-            <p class="text-uppercase text-danger small fw-bold mb-2">Configuración</p>
-            <h1 class="h2 fw-bold mb-2">Nuevo período de medición</h1>
-            <p class="text-muted mb-0">Define las fechas y parámetros que se usarán para calcular las metas y el semáforo.</p>
-        </div>
-    </header>
-
-    <section class="card border-0 form-card">
-        <div class="card-header bg-municipal text-white">
-            <h2 class="h5 mb-1"><i class="bi bi-calendar-range me-2" aria-hidden="true"></i>Datos del período</h2>
-            <p class="small text-white-50 mb-0">La duración computable se calcula automáticamente a partir de las fechas.</p>
-        </div>
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                {{ form|crispy }}
-                <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <a href="{% url 'configuration:goal_list' %}" class="btn btn-outline-secondary px-4">Cancelar</a>
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>Guardar período
-                    </button>
-                </div>
-            </form>
-        </div>
-    </section>
+<main class="container py-3" style="max-width:920px">
+    {% include 'configuration/_setup_nav.html' %}
+    <header class="mb-4"><h1 class="h3">{% if object %}Editar configuración del período{% else %}Nuevo período de evaluación{% endif %}</h1><p class="text-muted mb-0">Elige un trimestre o define tus propias fechas. La vigencia se calculará automáticamente.</p></header>
+    {% if form.dates_locked %}<div class="alert alert-info">Este período ya tiene metas. Sus fechas se conservan para proteger los resultados; para otro trimestre crea un nuevo período.</div>{% endif %}
+    <form method="post" class="card p-3 p-md-4" data-period-setup data-prevent-double-submit>
+        {% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert"><strong>No se guardó el período.</strong>{{ form.non_field_errors }}{% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}</div>{% endif %}
+        <section class="mb-3"><h2 class="h5 mb-3">1. Define cuándo se evalúa</h2>{{ form.kind|as_crispy_field }}<div class="row" data-quarter-fields><div class="col-sm-6">{{ form.year|as_crispy_field }}</div><div class="col-sm-6">{{ form.quarter|as_crispy_field }}</div></div>{{ form.name|as_crispy_field }}<div class="row"><div class="col-sm-6">{{ form.start_date|as_crispy_field }}</div><div class="col-sm-6">{{ form.end_date|as_crispy_field }}</div></div><p class="small text-muted" data-period-duration role="status">La duración se calcula contando el día de inicio y el de término.</p></section>
+        <section class="border-top pt-3 mb-3"><h2 class="h5 mb-3">2. Habilita su evaluación</h2>{{ form.status|as_crispy_field }}<p class="small text-muted mb-0">Un período con fechas futuras aparecerá como Programado. Cuando termine su fecha aparecerá como Finalizado, aunque se conserve habilitado para consultas.</p></section>
+        <details class="border-top pt-3 mb-4"><summary class="small fw-medium">Opciones avanzadas y referencias internas</summary><div class="mt-3"><p class="small text-muted">Estos campos se completan automáticamente si los dejas vacíos. No cambian por sí solos la fórmula del semáforo.</p>{{ form.maximum_computable_days|as_crispy_field }}{{ form.version_parameter|as_crispy_field }}{{ form.semaphore|as_crispy_field }}{{ form.minimum_threshold|as_crispy_field }}</div></details>
+        <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3"><a class="btn btn-outline-secondary" href="{% url 'configuration:period_list' %}">Cancelar</a><button type="submit" class="btn btn-primary">Guardar período</button></div>
+    </form>
 </main>
-{% endblock content %}
+{% endblock %}
+{% block extra_scripts %}<script>{% include 'configuration/_period_setup.js.html' %}</script>{% endblock %}

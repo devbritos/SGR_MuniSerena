@@ -6,6 +6,8 @@ app_name = 'configuration'
 
 
 urlpatterns = [
+    path('periodos/', views.PeriodListView.as_view(), name='period_list'),
+    path('periodos/<int:pk>/editar/', views.PeriodUpdateView.as_view(), name='period_update'),
     path('items/', views.MeasuringListView.as_view(), name='measuring_list'),
     path('items/nuevo/', views.MeasuringCreateView.as_view(), name='measuring_create'),
     path('items/<int:pk>/editar/', views.MeasuringUpdateView.as_view(), name='measuring_update'),

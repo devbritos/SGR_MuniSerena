@@ -1,0 +1,16 @@
+(function(){
+function setup(){document.querySelectorAll('[data-period-setup]').forEach(function(form){
+ if(form.dataset.bound)return;form.dataset.bound='1';
+ const kind=form.querySelector('[name=kind]'),year=form.querySelector('[name=year]'),quarter=form.querySelector('[name=quarter]');
+ const start=form.querySelector('[name=start_date]'),end=form.querySelector('[name=end_date]'),duration=form.querySelector('[data-period-duration]');
+ function iso(y,m,d){return String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+ function update(){const quarterly=kind.value==='quarter';form.querySelector('[data-quarter-fields]').hidden=!quarterly;
+  start.readOnly=quarterly;end.readOnly=quarterly;
+  if(quarterly&&!kind.disabled){const y=Number(year.value),q=Number(quarter.value);if(y>=1000&&y<=9999&&q>=1&&q<=4){const month=q*3;start.value=iso(y,month-2,1);end.value=iso(y,month,new Date(Date.UTC(y,month,0)).getUTCDate());}}
+  if(start.value&&end.value){const days=Math.round((Date.parse(end.value+'T12:00:00Z')-Date.parse(start.value+'T12:00:00Z'))/86400000)+1;if(days>0){duration.textContent='Duración del período: '+days+' días.';return;}}
+  duration.textContent='Revisa las fechas para calcular la duración.';
+ }
+ [kind,year,quarter,start,end].forEach(function(field){field.addEventListener('change',update);});update();
+});}
+document.addEventListener('DOMContentLoaded',setup);document.addEventListener('sgr:page-updated',setup);setup();
+})();

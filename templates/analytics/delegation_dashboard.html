@@ -66,7 +66,7 @@
                 <select id="delegation-period-select" name="period" class="form-select form-select-lg">
                     {% for period_option in periods %}
                     <option value="{{ period_option.pk }}" {% if period_option.pk == period.pk %}selected{% endif %}>
-                        {% if period_option.quarter_label %}{{ period_option.quarter_label }} · {% endif %}{{ period_option.start_date|date:"d/m/Y" }} al {{ period_option.end_date|date:"d/m/Y" }} · {% if period_option.semaphore == 'DEMO' %}Demostración{% elif period_option.status %}Vigente{% else %}Histórico{% endif %}
+                        {{ period_option.display_label }}
                     </option>
                     {% endfor %}
                 </select>
@@ -194,6 +194,7 @@
                 </div>
                 {% endif %}
 
+                {% if period %}{% include 'analytics/_completed_attention_metric.html' with completed_count=summary.completed_attentions weighted=summary.has_attention_goal %}{% endif %}
                 {% if summary.commitments %}{% include 'analytics/_commitment_percentages.html' with metrics=summary.commitments weighted=summary.has_commitment_goals %}{% endif %}
                 <a class="btn btn-primary w-100 mt-3" href="{% url 'dashboard_delegation_detail' summary.delegation.pk %}{% if period %}?period={{ period.pk }}{% endif %}">
                     Ver funcionarios <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>

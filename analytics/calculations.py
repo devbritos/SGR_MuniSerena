@@ -82,6 +82,7 @@ def _indicadores_funcionarios(functionaries, period, expected_percentage):
     from activities.models import Activity, approved_activity_queryset
     from configuration.models import Goal, Measuring
     from .commitment_metrics import commitment_metrics
+    from .attention_metrics import completed_attention_counts
 
     functionaries = list(functionaries)
     goals_by_position = defaultdict(list)
@@ -110,6 +111,7 @@ def _indicadores_funcionarios(functionaries, period, expected_percentage):
             unmatched_count += row['record_count']
 
     commitments = commitment_metrics(functionaries, period)
+    completions = completed_attention_counts(functionaries, period)
     results = []
     for fn in functionaries:
         goals = goals_by_position[fn.position_id]
@@ -131,6 +133,9 @@ def _indicadores_funcionarios(functionaries, period, expected_percentage):
                     percentage = Decimal('100') if achieved <= goal.target_value else Decimal('50') if achieved <= 50 else Decimal('0')
                 else:
                     percentage = calcular_porcentaje_cumplimiento(achieved, goal.target_value)
+            elif method == Measuring.Calculation.ATTENTIONS_DONE:
+                achieved = completions[fn.pk]
+                percentage = calcular_porcentaje_cumplimiento(achieved, goal.target_value)
             else:
                 achieved = totals.get((fn.pk, goal.measuring_id), 0)
                 has_activity = has_activity or achieved > 0
@@ -140,7 +145,8 @@ def _indicadores_funcionarios(functionaries, period, expected_percentage):
             items.append({
                 'measuring': goal.measuring, 'meta': goal.target_value, 'avance': achieved,
                 'is_percentage': is_percentage, 'has_data': has_data,
-                'unit': '%' if is_percentage else goal.unity,
+                'unit': '%' if is_percentage else 'atenciones' if method == Measuring.Calculation.ATTENTIONS_DONE else goal.unity,
+                'source_label': 'Desde la agenda' if is_percentage else 'Desde atenciones resueltas' if method == Measuring.Calculation.ATTENTIONS_DONE else '',
                 'porcentaje_cumplimiento': round(percentage, 2),
                 'cumplimiento_aplicado': round(min(percentage, MAXIMO_CUMPLIMIENTO), 2),
                 'ponderador': goal.weight, 'cumplimiento_ponderado': round(weighted, 2),
@@ -155,13 +161,15 @@ def _indicadores_funcionarios(functionaries, period, expected_percentage):
         results.append({
             'functionary': fn, 'items': items,
             'commitments': commitments[fn.pk],
+            'completed_attentions': completions[fn.pk],
+            'has_attention_goal': any(goal.measuring.calculation_method == Measuring.Calculation.ATTENTIONS_DONE for goal in goals),
             'has_commitment_goals': any(goal.measuring.is_commitment_percentage for goal in goals),
             'total_ponderado': round(total_weighted, 2),
             'achieved_percentage': round(total_weighted, 1) if goals else None,
             'unrounded_percentage': total_weighted if goals else None,
             'expected_percentage': round(expected_percentage, 1),
             'has_active_goals': bool(goals), 'has_matched_activities': has_activity,
-            'has_matched_data': has_activity or any(item['is_percentage'] and item['has_data'] for item in items),
+            'has_matched_data': has_activity or any(item['is_percentage'] and item['has_data'] for item in items) or bool(completions[fn.pk] and any(goal.measuring.calculation_method == Measuring.Calculation.ATTENTIONS_DONE for goal in goals)),
             'status': status, 'label': label,
         })
     return results, unmatched_count
