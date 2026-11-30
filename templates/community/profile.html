@@ -1,0 +1,83 @@
+{% extends 'community/base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Mi perfil{% endblock %}
+{% block content %}
+<div class="board-narrow">
+  <header class="mb-4">
+    <h1>Mi perfil</h1>
+    <p class="text-muted mb-0">Consulta tus datos y actualiza tu información de contacto.</p>
+  </header>
+
+  <section class="card mb-4 overflow-hidden" aria-labelledby="profile-identity">
+    <div class="board-profile-heading d-flex align-items-center gap-3">
+      <span class="board-icon board-profile-icon" aria-hidden="true">
+        <i class="bi bi-person-fill fs-4"></i>
+      </span>
+      <div class="text-break">
+        <h2 id="profile-identity" class="h5 mb-1">{{ member.full_name }}</h2>
+        <p class="mb-0">{{ organization.name }}</p>
+      </div>
+    </div>
+    <div class="p-3 p-md-4">
+      <dl class="row g-3 mb-0">
+        <div class="col-sm-6">
+          <dt class="text-muted small fw-normal">Nombre</dt>
+          <dd class="fw-semibold text-break mb-0">{{ member.names }}</dd>
+        </div>
+        <div class="col-sm-6">
+          <dt class="text-muted small fw-normal">Apellido</dt>
+          <dd class="fw-semibold text-break mb-0">{{ member.lastnames }}</dd>
+        </div>
+      </dl>
+      {% if member.is_manager or member.board_title %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% if member.is_manager %}<span class="board-badge">Administrador de la junta</span>{% endif %}
+          {% if member.board_title %}<span class="board-badge">{{ member.board_title }}</span>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card p-3 p-md-4" aria-labelledby="profile-contact">
+    <h2 id="profile-contact" class="h5 mb-3">Datos de contacto</h2>
+    <form method="post" data-submit-once data-confirm-change>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="row">
+        <div class="col-md-7">{{ form.email|as_crispy_field }}</div>
+        <div class="col-md-5">{{ form.phone|as_crispy_field }}</div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3 mt-2">
+        <a class="btn btn-outline-secondary" href="{% url 'community:home' %}">Volver a mi junta</a>
+        <button class="btn btn-primary" type="submit" data-label="Guardar cambios">Guardar cambios</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="mt-4" aria-labelledby="board-contacts">
+    <h2 class="h5 mb-3" id="board-contacts">Contactos de la directiva</h2>
+    <div class="row g-3">
+      {% for seat in board %}
+        <div class="col-md-4">
+          <article class="card p-3 h-100">
+            <h3 class="h6 mb-3">{{ seat.title }}</h3>
+            {% if seat.leader %}
+              {% with contact=seat.leader.member %}
+                <p class="fw-semibold text-break mb-2">{{ contact.full_name }}</p>
+                <dl class="mb-0">
+                  <dt class="small text-muted fw-normal">Correo</dt>
+                  <dd class="text-break mb-2">{{ contact.email|default:'Sin correo registrado' }}</dd>
+                  <dt class="small text-muted fw-normal">Teléfono</dt>
+                  <dd class="text-break mb-0">{{ contact.phone|default:'Sin teléfono registrado' }}</dd>
+                </dl>
+              {% endwith %}
+            {% else %}
+              <p class="text-muted mb-0">Sin asignar</p>
+            {% endif %}
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

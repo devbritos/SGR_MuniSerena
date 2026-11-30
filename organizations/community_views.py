@@ -1,17 +1,23 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import User
+from django.core import signing
 from django.core.exceptions import PermissionDenied
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 from correspondence.models import OfficeLetter
 from personal.models import Functionary, Role
-from .community_access import MEMBER_ROLE, PORTAL_GROUP, require_member
-from .community_forms import BoardForm, CommunityLetterForm, MemberForm, MemberProfileForm
+from .community_access import MEMBER_ROLE, require_member
+from .community_forms import BoardForm, CommunityLetterForm, MemberContactForm, MemberForm
 from .models import NeighborhoodMember, Organization, OrganizationLeader
 
 
@@ -29,18 +35,27 @@ def sync_profile(member):
     OrganizationLeader.objects.filter(member=member, deleted_at__isnull=True).update(name=member.full_name[:150], phone=member.phone, email=member.email)
 
 
+def board_seats(organization):
+    today = timezone.localdate()
+    leaders = organization.leaders.filter(
+        board_position__isnull=False, is_active=True, deleted_at__isnull=True,
+        member__organization=organization, member__is_active=True, member__deleted_at__isnull=True,
+    ).filter(
+        Q(starts_on__isnull=True) | Q(starts_on__lte=today),
+        Q(ends_on__isnull=True) | Q(ends_on__gte=today),
+    ).select_related('member')
+    by_position = {leader.board_position: leader for leader in leaders}
+    return [{'title': title, 'leader': by_position.get(code)} for code, title in OrganizationLeader.BoardPosition.choices]
+
+
 @login_required
 def home(request):
     member = require_member(request.user)
     letters = own_letters(member)
-    leaders = {leader.board_position: leader for leader in member.organization.leaders.filter(
-        board_position__isnull=False, is_active=True, deleted_at__isnull=True,
-        member__is_active=True, member__deleted_at__isnull=True,
-    ).filter(Q(starts_on__isnull=True) | Q(starts_on__lte=timezone.localdate())).filter(
-        Q(ends_on__isnull=True) | Q(ends_on__gte=timezone.localdate()),
-    ).select_related('member')}
-    return portal_render(request, 'home', member, recent_letters=letters[:5], letter_count=letters.count(),
-                         board=[{'title': title, 'leader': leaders.get(code)} for code, title in OrganizationLeader.BoardPosition.choices])
+    return portal_render(
+        request, 'home', member, recent_letters=letters[:5], letter_count=letters.count(),
+        board=board_seats(member.organization),
+    )
 
 
 @login_required
@@ -103,38 +118,106 @@ def letter_create(request):
 
 @login_required
 def members(request):
-    member = require_member(request.user)
+    return render_members(request, require_member(request.user))
+
+
+def render_members(request, member, *, form=None, edit_form=None, edited_member=None):
+    reopen_modal = form is not None
+    if member.is_manager:
+        if form is None:
+            form = MemberForm(actor=member)
+        if edit_form is None:
+            edit_form = MemberContactForm(prefix='edit')
     neighbors = member.organization.neighbors.filter(deleted_at__isnull=True).select_related('role', 'user', 'leadership')
     if not member.is_manager:
         neighbors = neighbors.filter(is_active=True)
-    return portal_render(request, 'members', member, page_obj=Paginator(neighbors, 20).get_page(request.GET.get('page')))
+    return portal_render(
+        request, 'members', member,
+        page_obj=Paginator(neighbors, 20).get_page(request.GET.get('page')),
+        form=form, reopen_modal=reopen_modal, edited_member=edited_member,
+        edit_form=edit_form,
+    )
 
 
 @login_required
 def profile(request):
     member = require_member(request.user)
-    form = MemberProfileForm(request.POST or None, instance=member)
-    if request.method == 'POST' and form.is_valid():
+    if request.method == 'POST':
         with transaction.atomic():
             Organization.objects.select_for_update().get(pk=member.organization_id)
-            member = NeighborhoodMember.objects.select_related('organization__delegation', 'role', 'leadership').get(pk=member.pk)
+            member = get_object_or_404(
+                NeighborhoodMember.objects.select_related('organization__delegation', 'role', 'leadership'),
+                pk=member.pk, user=request.user,
+            )
             if not member.portal_active:
                 raise PermissionDenied
-            for field in ('names', 'lastnames', 'email', 'phone'):
-                setattr(member, field, form.cleaned_data[field])
-            member.save(update_fields=['names', 'lastnames', 'email', 'phone', 'updated_at'])
-            sync_profile(member)
-        messages.success(request, 'Tu perfil fue actualizado. Tus permisos y cargo se conservan.')
-        return redirect('community:profile')
-    return portal_render(request, 'form', member, form=form, title='Mi perfil',
-                         description='Actualiza tus datos de contacto. El administrador de la junta asigna los cargos de la directiva.', action='Guardar perfil', back='community:home')
+            form = MemberContactForm(request.POST, instance=member)
+            if form.is_valid():
+                contact = form.save(commit=False)
+                contact.save(update_fields=['email', 'phone', 'updated_at'])
+                sync_profile(contact)
+                messages.success(request, 'Tus datos de contacto se actualizaron.')
+                return redirect('community:profile')
+    else:
+        form = MemberContactForm(instance=member)
+    return portal_render(request, 'profile', member, form=form, board=board_seats(member.organization))
+
+
+JUNTA_LINK_SALT = 'organizations.junta-read.v1'
+JUNTA_LINK_MAX_AGE = 7 * 24 * 60 * 60
+
+
+def junta_email_fingerprint(neighbor):
+    return salted_hmac(JUNTA_LINK_SALT, f'{neighbor.pk}:{neighbor.email}', algorithm='sha256').hexdigest()
+
+
+def send_junta_link(request, neighbor):
+    token = signing.dumps({
+        'member': neighbor.pk,
+        'organization': neighbor.organization_id,
+        'email_fingerprint': junta_email_fingerprint(neighbor),
+    }, salt=JUNTA_LINK_SALT)
+    url = request.build_absolute_uri(reverse('community:junta_read', args=[token]))
+    return send_mail(
+        'Consulta la ficha de tu junta de vecinos',
+        f'Usa este enlace para confirmar tu correo y consultar la ficha de tu junta. Vence en 7 días.\n\n{url}',
+        None, [neighbor.email],
+    )
+
+
+@require_safe
+@never_cache
+def junta_read(request, token):
+    try:
+        invitation = signing.loads(token, salt=JUNTA_LINK_SALT, max_age=JUNTA_LINK_MAX_AGE)
+    except signing.BadSignature:
+        invitation = None
+    neighbor = None
+    if invitation:
+        neighbor = NeighborhoodMember.objects.select_related('organization__delegation', 'role').filter(
+            pk=invitation['member'], organization_id=invitation['organization'],
+            user__isnull=True,
+        ).first()
+    organization = None
+    if neighbor and neighbor.portal_active and constant_time_compare(
+        invitation['email_fingerprint'], junta_email_fingerprint(neighbor),
+    ):
+        organization = neighbor.organization
+    response = render(request, 'community/junta_read.html', {'organization': organization},
+                      status=200 if organization else 404)
+    response['Referrer-Policy'] = 'no-referrer'
+    response['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 @login_required
 def member_form(request, pk=None):
     actor = require_member(request.user, manage=True)
     instance = get_object_or_404(NeighborhoodMember.objects.filter(organization=actor.organization, deleted_at__isnull=True), pk=pk) if pk else None
-    form = MemberForm(request.POST or None, instance=instance, actor=actor)
+    if pk:
+        form = MemberContactForm(request.POST if request.method == 'POST' else None, instance=instance, prefix='edit')
+    else:
+        form = MemberForm(request.POST if request.method == 'POST' else None, actor=actor)
     if request.method == 'POST' and form.is_valid():
         try:
             with transaction.atomic():
@@ -148,19 +231,30 @@ def member_form(request, pk=None):
                 if not pk:
                     neighbor.role = Role.objects.get(role_name=MEMBER_ROLE, is_active=True, deleted_at__isnull=True)
                     neighbor.submission_token = form.cleaned_data['submission_token']
-                if form.cleaned_data.get('create_access'):
-                    user = User.objects.create_user(username=form.cleaned_data['username'], password=form.cleaned_data['password'],
-                        first_name=neighbor.names, last_name=neighbor.lastnames, email=neighbor.email)
-                    user.groups.add(Group.objects.get_or_create(name=PORTAL_GROUP)[0])
-                    neighbor.user = user
-                neighbor.save(update_fields=['names', 'lastnames', 'email', 'phone', 'is_active', 'user', 'updated_at'] if pk else None)
+                neighbor.save(update_fields=['email', 'phone', 'updated_at'] if pk else None)
+                if pk:
+                    neighbor.refresh_from_db()
                 sync_profile(neighbor)
-            messages.success(request, 'Integrante guardado. Puedes asignarle un cargo desde Directiva.')
+            if neighbor.portal_active and not neighbor.user_id and neighbor.email:
+                try:
+                    delivered = send_junta_link(request, neighbor)
+                except OSError:
+                    delivered = False
+                if delivered:
+                    messages.success(request, 'Integrante guardado. Le enviamos un enlace para consultar la ficha de su junta.')
+                else:
+                    messages.warning(request, 'Integrante guardado. El correo no pudo enviarse. Vuelve a guardar sus datos para reintentar.')
+            else:
+                messages.success(request, 'Integrante guardado.')
             return redirect('community:members')
         except IntegrityError:
-            form.add_error(None, 'No se guardó el integrante: el usuario o registro ya existe. Revisa los datos e inténtalo nuevamente.')
-    return portal_render(request, 'form', actor, form=form, title='Editar integrante' if pk else 'Agregar integrante',
-                         description='Registra a un vecino de tu propia junta. El acceso al portal es opcional.', action='Guardar integrante', back='community:members')
+            form.add_error(None, 'No se guardó el integrante: el registro ya existe. Revisa los datos e inténtalo nuevamente.')
+    if pk:
+        return render_members(request, actor, edit_form=form, edited_member=instance)
+    if request.method == 'POST' and request.POST.get('presentation') == 'modal':
+        return render_members(request, actor, form=form)
+    return portal_render(request, 'form', actor, form=form, title='Agregar integrante',
+                         description='Completa los datos del vecino. Enviaremos a su correo un enlace para consultar la ficha de la junta.', action='Guardar integrante', back='community:members')
 
 
 @login_required

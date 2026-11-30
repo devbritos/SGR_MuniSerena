@@ -10,7 +10,7 @@
 </section>
 {% if can_manage %}<section class="card p-3 p-md-4" data-live-invitations><h2 class="h5">Agregar organizaciones invitadas</h2><p class="small text-muted">Selecciona organizaciones activas o en formación de esta delegación. Las ya convocadas no se muestran de nuevo.</p>
 <form method="get" data-invitation-search class="d-flex flex-wrap gap-2 mb-3 align-items-end"><div class="flex-grow-1"><label class="form-label" for="invite-search">Buscar por nombre, RUT o sector</label><input class="form-control" type="search" name="q" id="invite-search" value="{{ search_query }}"></div><button type="submit" class="btn btn-outline-danger">Buscar</button>{% if user|can_visit:'events:organization_invitations' %}<a class="btn btn-outline-secondary" data-clear-search href="{% url 'events:organization_invitations' event.pk %}">Limpiar</a>{% endif %}</form>
-<form method="post" data-prevent-double-submit>{% csrf_token %}{% if form.errors %}<div class="alert alert-danger" role="alert">Selecciona organizaciones de los resultados.{{ form.errors }}</div>{% endif %}
+<form method="post" data-prevent-double-submit data-confirm-change>{% csrf_token %}{% if form.errors %}<div class="alert alert-danger" role="alert">Selecciona organizaciones de los resultados.{{ form.errors }}</div>{% endif %}
 <div data-invitation-results>{% include 'events/_organization_candidates.html' %}</div>
 <div data-hidden-selections></div><div class="small mt-3" data-selected-summary role="status"></div><div class="d-flex flex-wrap gap-2 my-2" data-selected-tags></div>
 <button class="btn btn-danger mt-2" type="submit" data-invitation-save>Agregar organizaciones seleccionadas</button></form>

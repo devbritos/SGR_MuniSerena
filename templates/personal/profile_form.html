@@ -37,7 +37,7 @@
                 {% endfor %}
             {% endif %}
 
-            <form method="post" enctype="multipart/form-data" id="profilePhotoForm">
+            <form method="post" enctype="multipart/form-data" id="profilePhotoForm" data-confirm-change>
                 {% csrf_token %}
                 {{ form.cropped_image }}
                 {% if form.cropped_image.errors %}

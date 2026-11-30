@@ -3,6 +3,7 @@ from . import community_views as views
 
 app_name = 'community'
 urlpatterns = [
+    path('consulta/<str:token>/', views.junta_read, name='junta_read'),
     path('', views.home, name='home'),
     path('cartas/', views.letters, name='letters'),
     path('cartas/nueva/', views.letter_create, name='letter_create'),

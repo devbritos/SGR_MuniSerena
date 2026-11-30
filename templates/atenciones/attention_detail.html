@@ -71,7 +71,7 @@
     <h2 id="followup-title" class="h5">Atención cerrada</h2><p class="text-muted">Cerrada el {{ attention.closed_at|date:"d/m/Y H:i" }}. El historial está disponible para consulta.</p><h3 class="h6">{{ attention.get_closure_outcome_display }}</h3><p>{{ attention.closure_details|linebreaksbr }}</p>
     {% else %}
     <h2 id="followup-title" class="h5">{% if user|can_visit:'atenciones:attention_update' %}Registrar seguimiento{% else %}Consulta del seguimiento{% endif %}</h2>{% if user|can_visit:'atenciones:attention_update' %}<p class="text-muted">Cuenta qué hiciste y deja claro el siguiente paso, o registra el resultado para cerrar la atención.</p>{% endif %}
-    {% if user|can_visit:'atenciones:attention_update' %}<form method="post" id="followup-form">
+    {% if user|can_visit:'atenciones:attention_update' %}<form method="post" id="followup-form" data-confirm-change>
      {% csrf_token %}{{ form.version }}
      {% if form.errors %}<div class="alert alert-danger" role="alert" tabindex="-1" id="followup-errors"><strong>No se guardó el seguimiento.</strong> Revisa los campos indicados.{{ form.non_field_errors }}{% for error in form.version.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
      {{ form.note|as_crispy_field }}

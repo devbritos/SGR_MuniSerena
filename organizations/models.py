@@ -41,6 +41,12 @@ class OrganizationLeader(BaseModel):
         SECRETARY = 'SECRETARY', 'Secretario'
         TREASURER = 'TREASURER', 'Tesorero'
 
+    LEGACY_POSITIONS = {
+        BoardPosition.PRESIDENT: ('Presidente', 'Presidenta'),
+        BoardPosition.SECRETARY: ('Secretario', 'Secretaria'),
+        BoardPosition.TREASURER: ('Tesorero', 'Tesorera'),
+    }
+
     member = models.OneToOneField('NeighborhoodMember', on_delete=models.PROTECT, null=True, blank=True, related_name='leadership')
     board_position = models.CharField(max_length=12, choices=BoardPosition.choices, null=True, blank=True, verbose_name='Cargo de la directiva')
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name='leaders')
@@ -57,6 +63,13 @@ class OrganizationLeader(BaseModel):
         ordering = ['-is_active', 'name', 'pk']
         verbose_name = 'Dirigente'
         constraints = [models.UniqueConstraint(fields=['organization', 'board_position'], name='unique_board_position_per_org')]
+
+    @classmethod
+    def legacy_position_filter(cls, position):
+        masculine, feminine = cls.LEGACY_POSITIONS[position]
+        return models.Q(board_position__isnull=True) & (
+            models.Q(position__iexact=masculine) | models.Q(position__iexact=feminine)
+        )
 
     def clean(self):
         super().clean()
@@ -87,6 +100,7 @@ class NeighborhoodMember(BaseModel):
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name='neighbors')
     user = models.OneToOneField('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='neighborhood_member')
     role = models.ForeignKey('personal.Role', on_delete=models.PROTECT, related_name='neighborhood_members')
+    rut = models.CharField('RUT', max_length=12, null=True, blank=True)
     names = models.CharField(max_length=75, verbose_name='Nombres')
     lastnames = models.CharField(max_length=100, verbose_name='Apellidos')
     email = models.EmailField(blank=True, verbose_name='Correo electrónico')
@@ -96,6 +110,9 @@ class NeighborhoodMember(BaseModel):
     class Meta:
         ordering = ['lastnames', 'names', 'pk']
         verbose_name = 'Vecino de la junta'
+        constraints = [
+            models.UniqueConstraint(fields=['organization', 'rut'], name='unique_member_rut_per_org'),
+        ]
         permissions = [('manage_board', 'Administrar integrantes y directiva de la propia junta')]
 
     @property

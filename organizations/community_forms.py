@@ -1,17 +1,14 @@
+import re
 import unicodedata
 import uuid
 
 from django import forms
-from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.utils import timezone
 
+from events.validators import normalize_chilean_rut
 from .models import NeighborhoodMember, OrganizationLeader
-
-
-def suggested_username(names, lastnames):
-    value = f'{names[:1]}.{lastnames.split()[0] if lastnames.split() else ""}'.lower()
-    return ''.join(c for c in unicodedata.normalize('NFKD', value) if not unicodedata.combining(c)).replace(' ', '')
 
 
 class MemberProfileForm(forms.ModelForm):
@@ -28,49 +25,89 @@ class MemberProfileForm(forms.ModelForm):
         return self.cleaned_data['lastnames'].strip()
 
 
-class MemberForm(MemberProfileForm):
-    submission_token = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
-    create_access = forms.BooleanField(required=False, label='Crear una cuenta para este vecino', help_text='Solo necesita acceso si consultará la junta o enviará cartas como dirigente.')
-    username = forms.CharField(required=False, max_length=150, label='Nombre de usuario', help_text='Si lo dejas vacío, se propone inicial.apellido. Se comprobará que esté disponible.')
-    password = forms.CharField(required=False, label='Contraseña inicial', widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
+def clean_person_name(value):
+    name = unicodedata.normalize('NFC', ' '.join(value.split()))
+    parts = re.split(r"[ '\u2019-]", name)
+    if any(
+        not part or not part[0].isalpha()
+        or any(not (char.isalpha() or unicodedata.category(char).startswith('M')) for char in part)
+        for part in parts
+    ):
+        raise ValidationError('Usa letras, espacios, guiones o apóstrofes.')
+    return name
 
+
+class MemberDetailsForm(MemberProfileForm):
     class Meta(MemberProfileForm.Meta):
-        fields = MemberProfileForm.Meta.fields + ['is_active']
+        fields = ['rut', *MemberProfileForm.Meta.fields]
+        widgets = {
+            **MemberProfileForm.Meta.widgets,
+            'rut': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '12.345.678-5'}),
+            'phone': forms.TextInput(attrs={
+                'class': 'form-control', 'type': 'tel', 'autocomplete': 'tel',
+                'placeholder': '+56 9 1234 5678',
+            }),
+        }
+
+    def clean_names(self):
+        return clean_person_name(self.cleaned_data['names'])
+
+    def clean_lastnames(self):
+        return clean_person_name(self.cleaned_data['lastnames'])
+
+    def clean_phone(self):
+        phone = self.cleaned_data['phone']
+        if not phone:
+            return phone
+        compact = re.sub(r'[ ()-]', '', phone)
+        match = re.fullmatch(r'(?:\+?56)?([2-9][0-9]{8})', compact)
+        if not match:
+            raise ValidationError('Ingresa un teléfono chileno de 9 dígitos, con o sin +56.')
+        return f'+56{match[1]}'
+
+    def clean_rut(self):
+        value = self.cleaned_data['rut']
+        return normalize_chilean_rut(value) if value else None
+
+class MemberForm(MemberDetailsForm):
+    submission_token = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
+
+    class Meta(MemberDetailsForm.Meta):
+        fields = [*MemberDetailsForm.Meta.fields, 'is_active']
 
     def __init__(self, *args, actor, **kwargs):
         super().__init__(*args, **kwargs)
         self.actor = actor
         if self.instance.pk:
             self.fields.pop('submission_token')
-        for field in self.fields.values():
-            if not isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs.setdefault('class', 'form-control')
-        if self.instance.user_id:
-            for key in ('create_access', 'username', 'password'):
-                self.fields.pop(key)
+        else:
+            self.fields.pop('is_active')
+        if not self.instance.user_id or self.instance.rut:
+            for field in ('rut', 'email', 'phone'):
+                self.fields[field].required = True
 
     def clean(self):
         data = super().clean()
+        rut = data.get('rut')
+        if rut:
+            existing = self.actor.organization.neighbors.filter(rut=rut).exclude(pk=self.instance.pk)
+            if not self.instance.pk and data.get('submission_token'):
+                existing = existing.exclude(submission_token=data['submission_token'])
+            if existing.exists():
+                self.add_error('rut', 'Este RUT ya está registrado en la junta.')
         if self.instance.pk == self.actor.pk and data.get('is_active') is False:
             self.add_error('is_active', 'Conserva activa tu cuenta de administración de la junta.')
-        if data.get('create_access'):
-            username = data.get('username') or suggested_username(data.get('names', ''), data.get('lastnames', ''))
-            if not username or User.objects.filter(username__iexact=username).exists():
-                self.add_error('username', 'Este usuario ya existe. Elige otro nombre; no se vincularán cuentas ajenas.')
-            else:
-                try:
-                    User._meta.get_field('username').run_validators(username)
-                except ValidationError as error:
-                    self.add_error('username', error)
-                data['username'] = username
-            if not data.get('password'):
-                self.add_error('password', 'Define una contraseña inicial para crear el acceso.')
-            else:
-                try:
-                    validate_password(data['password'], User(username=username, first_name=data.get('names', ''), last_name=data.get('lastnames', '')))
-                except ValidationError as error:
-                    self.add_error('password', error)
         return data
+
+
+class MemberContactForm(MemberDetailsForm):
+    class Meta(MemberDetailsForm.Meta):
+        fields = ['email', 'phone']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            field.required = bool(getattr(self.instance, name))
 
 
 class BoardForm(forms.Form):
@@ -83,6 +120,7 @@ class BoardForm(forms.Form):
 
     def __init__(self, *args, organization, **kwargs):
         super().__init__(*args, **kwargs)
+        self.organization = organization
         members = organization.neighbors.filter(is_active=True, deleted_at__isnull=True).order_by('lastnames', 'names')
         existing = {leader.board_position: leader.member_id for leader in organization.leaders.filter(board_position__isnull=False, deleted_at__isnull=True)}
         for field, position in self.POSITIONS.items():
@@ -97,6 +135,14 @@ class BoardForm(forms.Form):
         assigned = [member.pk for member in data.values() if member]
         if len(assigned) != len(set(assigned)):
             raise ValidationError('Cada cargo debe asignarse a un vecino distinto.')
+        selected = [field for field in self.POSITIONS if data.get(field)]
+        if selected:
+            legacy = self.organization.leaders.filter(
+                deleted_at__isnull=True, is_active=True,
+            ).filter(Q(ends_on__isnull=True) | Q(ends_on__gte=timezone.localdate()))
+            for field in selected:
+                if legacy.filter(OrganizationLeader.legacy_position_filter(self.POSITIONS[field])).exists():
+                    self.add_error(field, 'Este cargo ya tiene un dirigente registrado. Cierra su período desde Organizaciones.')
         return data
 
 

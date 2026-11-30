@@ -25,6 +25,8 @@ def portal_identity(user):
 
 
 def portal_access(user, route, method='GET'):
+    if route == 'community:junta_read' and method in ('GET', 'HEAD'):
+        return True
     restricted, member = portal_identity(user)
     if not restricted:
         return None

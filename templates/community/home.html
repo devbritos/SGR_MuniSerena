@@ -1,8 +1,55 @@
 {% extends 'community/base.html' %}
 {% block content %}
-<header class="board-page-header"><div><h1>Mi junta de vecinos</h1><p>Hola, {{ member.full_name }}. Este es el espacio de tu junta.</p></div>{% if member.can_send_letters %}<a href="{% url 'community:letter_create' %}" class="btn btn-primary"><i class="bi bi-envelope-plus" aria-hidden="true"></i>Enviar carta</a>{% endif %}</header>
-<div class="d-flex flex-wrap gap-2 mb-4">{% if member.is_manager %}<span class="board-badge">Administrador de la junta</span>{% endif %}<span class="board-badge">{{ member.board_title|default:'Vecino sin cargo directivo' }}</span></div>
-<section class="mb-4" aria-labelledby="board-title"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 id="board-title" class="h5 mb-0">Directiva de mi junta</h2>{% if member.is_manager %}<a class="small" href="{% url 'community:board' %}">Asignar cargos</a>{% endif %}</div><div class="row g-3">{% for seat in board %}<div class="col-md-4"><article class="card p-3 h-100"><h3 class="h6 text-muted">{{ seat.title }}</h3><p class="mb-0 fw-semibold">{% if seat.leader %}{{ seat.leader.name }}{% else %}Sin asignar{% endif %}</p></article></div>{% endfor %}</div></section>
-{% if not member.can_send_letters %}<p class="small text-muted mb-4">Las cartas las envían el presidente, secretario y tesorero en funciones.{% if member.is_manager %} Puedes asignar estos cargos a los integrantes desde <a href="{% url 'community:board' %}">Gestionar directiva</a>.{% endif %}</p>{% endif %}
-<section class="card p-3 p-md-4"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><div><h2 class="h5 mb-1">Cartas de mi junta</h2><span class="small text-muted">{{ letter_count }} registrada{{ letter_count|pluralize:'s' }}</span></div><a href="{% url 'community:letters' %}" class="btn btn-outline-secondary">Ver cartas</a></div>{% for letter in recent_letters %}<a href="{% url 'community:letter_detail' letter.pk %}" class="d-flex flex-wrap justify-content-between gap-2 py-3 border-top text-decoration-none"><span>Carta #{{ letter.pk }} · {{ letter.subject|truncatechars:90 }}</span><span class="text-muted">{{ letter.get_state_display }}</span></a>{% empty %}<p class="text-muted mb-0">Todavía no hay cartas enviadas por esta junta.</p>{% endfor %}</section>
+<header class="board-hero">
+  <div>
+    <p class="board-hero-context"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ organization.delegation.name }}</p>
+    <h1>{{ organization.name }}</h1>
+    <p class="mb-3">Hola, {{ member.full_name }}.</p>
+    <div class="d-flex flex-wrap gap-2">
+      {% if member.is_manager %}<span class="board-hero-tag">Administrador de la junta</span>{% endif %}
+      {% if member.board_title %}<span class="board-hero-tag">{{ member.board_title }}</span>{% endif %}
+    </div>
+  </div>
+  {% if member.can_send_letters %}
+    <a href="{% url 'community:letter_create' %}" class="btn btn-light"><i class="bi bi-envelope-plus" aria-hidden="true"></i> Enviar carta</a>
+  {% endif %}
+</header>
+
+<section class="mb-4" aria-labelledby="board-title">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 id="board-title" class="h5 mb-0">Directiva de la junta</h2>
+    {% if member.is_manager %}<a class="btn btn-outline-secondary" href="{% url 'community:board' %}">Asignar cargos</a>{% endif %}
+  </div>
+  <div class="row g-3">
+    {% for seat in board %}
+      <div class="col-md-4">
+        <article class="card board-seat h-100">
+          <span class="board-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+          <div><h3 class="h6 mb-1">{{ seat.title }}</h3>
+            <p class="mb-0 {% if not seat.leader %}text-muted{% endif %}">{% if seat.leader %}{{ seat.leader.name }}{% else %}Sin asignar{% endif %}</p>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card board-section">
+  <div class="board-section-heading">
+    <div><h2 class="h5 mb-1">Cartas recientes</h2><p class="small text-muted mb-0">{{ letter_count }} registrada{{ letter_count|pluralize:'s' }}</p></div>
+    <a class="btn btn-outline-secondary" href="{% url 'community:letters' %}">Ver cartas <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  {% for letter in recent_letters %}
+    <a href="{% url 'community:letter_detail' letter.pk %}" class="board-letter-row">
+      <span class="board-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+      <span class="board-letter-text"><strong>{{ letter.subject|truncatechars:90 }}</strong><small>Carta #{{ letter.pk }} · {{ letter.received_at|date:'d/m/Y' }}</small></span>
+      <span class="board-badge">{{ letter.get_state_display }}</span>
+    </a>
+  {% empty %}
+    <div class="board-empty">
+      <span class="board-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+      <p class="mb-0">La junta todavía no ha enviado cartas.</p>
+    </div>
+  {% endfor %}
+</section>
 {% endblock %}

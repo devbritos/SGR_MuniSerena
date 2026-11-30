@@ -2,17 +2,25 @@ import re
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.models import Group, User
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render, redirect
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.core.paginator import Paginator
 from django.urls import reverse
+from django.utils import timezone
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, View
 from core.mixins import FunctionaryRequiredMixin
 from core.lists import ListControlsMixin, search_queryset
-from .models import Organization, OrganizationLeader
-from .forms import OrganizationForm, LeaderForm, ExistingAttentionForm, AttentionSearchForm
+from personal.models import Role
+from .community_access import ADMIN_ROLE, MEMBER_ROLE, PORTAL_GROUP
+from .community_views import send_junta_link
+from .models import NeighborhoodMember, Organization, OrganizationLeader
+from .forms import (
+    AttentionSearchForm, ExistingAttentionForm, InitialLeaderForm, LeaderForm,
+    OrganizationForm, OrganizationRegistrationForm,
+)
 
 def can_manage(user):
     from core.role_access import can_access
@@ -107,11 +115,83 @@ class OrganizationFormMixin:
         return reverse('organizations:detail', args=[self.object.pk])
 
 class OrganizationCreateView(WriteMixin, OrganizationFormMixin, CreateView):
+    form_class = OrganizationRegistrationForm
+
+    def get_leader_forms(self):
+        if not hasattr(self, 'leader_forms'):
+            data = self.request.POST if self.request.method == 'POST' else None
+            self.leader_forms = [
+                InitialLeaderForm(data, position=position)
+                for position in OrganizationLeader.BoardPosition
+            ]
+        return self.leader_forms
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(leader_forms=self.get_leader_forms(), **kwargs)
+
     def form_valid(self, form):
-        form.instance.created_by = self.request.user.functionary
-        response = super().form_valid(form)
-        messages.success(self.request, 'Organización registrada. Ahora puedes agregar sus dirigentes.')
-        return response
+        leaders = self.get_leader_forms()
+        for leader in leaders:
+            leader.is_valid()
+        ruts = set()
+        for leader in leaders:
+            rut = leader.cleaned_data.get('rut')
+            if rut in ruts:
+                leader.add_error('rut', 'Este vecino ya tiene otro cargo en la directiva.')
+            if rut:
+                ruts.add(rut)
+        if any(leader.errors for leader in leaders):
+            return self.form_invalid(form)
+
+        registered = []
+        try:
+            with transaction.atomic():
+                selected = [leader for leader in leaders if leader.has_changed()]
+                admin_role, _ = Role.objects.get_or_create(role_name=ADMIN_ROLE)
+                member_role, _ = Role.objects.get_or_create(role_name=MEMBER_ROLE)
+                if any(not role.is_active or role.deleted_at for role in (admin_role, member_role)):
+                    form.add_error(None, 'Los roles del portal de juntas deben estar activos.')
+                    transaction.set_rollback(True)
+                    return self.form_invalid(form)
+                form.instance.created_by = self.request.user.functionary
+                self.object = form.save()
+                user = User.objects.create_user(
+                    username=form.cleaned_data['portal_username'], password=form.cleaned_data['portal_password'],
+                    email=self.object.email, first_name='Administrador', last_name=self.object.name[:100],
+                )
+                user.groups.add(Group.objects.get_or_create(name=PORTAL_GROUP)[0])
+                NeighborhoodMember.objects.create(
+                    organization=self.object, user=user, role=admin_role,
+                    names=user.first_name, lastnames=user.last_name, email=user.email,
+                )
+                for leader in selected:
+                    neighbor = leader.save(commit=False)
+                    neighbor.organization, neighbor.role = self.object, member_role
+                    neighbor.save()
+                    OrganizationLeader.objects.create(
+                        organization=self.object, member=neighbor, board_position=leader.position,
+                        name=neighbor.full_name[:150], position=leader.position.label,
+                        email=neighbor.email, phone=neighbor.phone, starts_on=timezone.localdate(),
+                    )
+                    registered.append(neighbor)
+        except IntegrityError:
+            self.object = None
+            form.add_error(None, 'Los datos coinciden con un registro existente. Revisa el usuario y los RUT.')
+            return self.form_invalid(form)
+
+        failed = False
+        for neighbor in registered:
+            if neighbor.portal_active:
+                try:
+                    delivered = send_junta_link(self.request, neighbor)
+                except OSError:
+                    delivered = False
+                failed = failed or not delivered
+        messages.success(self.request, 'Organización registrada con su usuario administrador del portal.')
+        if failed:
+            messages.warning(self.request, 'Algunos enlaces no pudieron enviarse. Puedes reenviarlos guardando los datos del integrante.')
+        return redirect(self.get_success_url())
+
 
 class OrganizationUpdateView(WriteMixin, OrganizationFormMixin, UpdateView):
     def form_valid(self, form):
@@ -123,37 +203,124 @@ class LeaderFormMixin:
     model = OrganizationLeader
     form_class = LeaderForm
     template_name = 'organizations/leader_form.html'
-    def get_organization(self):
-        return get_object_or_404(visible_organizations(self.request.user), pk=self.kwargs['organization_pk'])
+
     def get_form_kwargs(self):
-        self.organization = self.get_organization()
-        return super().get_form_kwargs()
+        self.organization = get_object_or_404(visible_organizations(self.request.user), pk=self.kwargs['organization_pk'])
+        return {**super().get_form_kwargs(), 'organization': self.organization}
+
     def get_context_data(self, **kwargs):
         return {**super().get_context_data(**kwargs), 'organization': self.organization}
-    def form_valid(self, form):
-        form.instance.organization = self.organization
-        response = super().form_valid(form)
-        messages.success(self.request, 'Dirigente guardado. Los períodos anteriores se conservan en la ficha.')
-        return response
+
     def get_success_url(self):
         return reverse('organizations:detail', args=[self.organization.pk])
 
-class LeaderCreateView(WriteMixin, LeaderFormMixin, CreateView):
-    @transaction.atomic
     def form_valid(self, form):
-        # Serialize creations for this organization, including requests from different tabs.
-        organization = get_object_or_404(
-            Organization.objects.select_for_update().filter(pk__in=visible_organizations(self.request.user).values('pk')),
-            pk=self.organization.pk,
-        )
-        values = {name: form.cleaned_data[name] for name in form.Meta.fields}
-        existing = OrganizationLeader.objects.filter(
-            organization=organization, deleted_at__isnull=True, **values,
-        ).order_by('created_at', 'pk').first()
-        if existing:
-            messages.info(self.request, 'Este dirigente ya estaba registrado con estos datos. No se creó un duplicado.')
-            return redirect(self.get_success_url())
-        return super().form_valid(form)
+        data = form.cleaned_data
+        leader = form.save(commit=False)
+        today = timezone.localdate()
+        role = OrganizationLeader.BoardPosition(data['cargo'])
+        occupies_seat = leader.is_active and (not leader.ends_on or leader.ends_on >= today)
+        created_neighbor = None
+
+        try:
+            with transaction.atomic():
+                Organization.objects.select_for_update().get(pk=self.organization.pk)
+                peers = self.organization.leaders.exclude(pk=leader.pk)
+                live = peers.filter(is_active=True, deleted_at__isnull=True).filter(
+                    Q(ends_on__isnull=True) | Q(ends_on__gte=today),
+                )
+                legacy_role = OrganizationLeader.legacy_position_filter(role)
+                member = self.organization.neighbors.filter(rut=data['rut']).first()
+                if leader.member_id and member and member.pk != leader.member_id:
+                    form.add_error('rut', 'Este RUT ya está registrado a nombre de otro integrante.')
+                    return self.form_invalid(form)
+                if member is None and leader.member_id:
+                    member = leader.member
+                    if member.rut and member.rut != data['rut']:
+                        form.add_error('rut', 'El RUT del integrante vinculado se conserva.')
+                        return self.form_invalid(form)
+                linked = peers.filter(member=member).first() if member else None
+                if not leader.pk and linked and linked.position == role.label and all(
+                    getattr(linked, name) == getattr(leader, name)
+                    for name in ('phone', 'email', 'starts_on', 'ends_on', 'is_active', 'observations')
+                ):
+                    messages.info(self.request, 'Este período ya está registrado.')
+                    return redirect(self.get_success_url())
+
+                if occupies_seat and live.filter(Q(board_position=role) | legacy_role).exists():
+                    form.add_error('cargo', f'Ya hay un {role.label.lower()} en funciones o programado. Cierra su período para asignar el cargo.')
+                    return self.form_invalid(form)
+                if member and (member.deleted_at or (occupies_seat and not member.is_active)):
+                    form.add_error('rut', 'El integrante con este RUT debe estar activo en la junta.')
+                    return self.form_invalid(form)
+                if member and member.rut and (
+                    member.names.casefold() != data['names'].casefold()
+                    or member.lastnames.casefold() != data['lastnames'].casefold()
+                ):
+                    form.add_error('rut', 'Este RUT ya corresponde a un integrante con otro nombre o apellido.')
+                    return self.form_invalid(form)
+                if occupies_seat and linked and live.filter(pk=linked.pk).exists():
+                    form.add_error('rut', 'Este integrante ya tiene otro cargo en la directiva.')
+                    return self.form_invalid(form)
+
+                if member is None:
+                    member_role, _ = Role.objects.get_or_create(role_name=MEMBER_ROLE)
+                    if not member_role.is_active or member_role.deleted_at:
+                        form.add_error(None, 'El rol de integrante de junta debe estar activo.')
+                        return self.form_invalid(form)
+                    member = self.organization.neighbors.create(
+                        role=member_role, rut=data['rut'], names=data['names'], lastnames=data['lastnames'],
+                        email=leader.email, phone=leader.phone,
+                    )
+                    created_neighbor = member
+                else:
+                    fields = []
+                    if not member.rut:
+                        member.rut = data['rut']
+                        fields.append('rut')
+                    if not member.user_id:
+                        for field in ('phone', 'email'):
+                            value = getattr(leader, field)
+                            if getattr(member, field) != value and (leader.member_id or value):
+                                setattr(member, field, value)
+                                fields.append(field)
+                    if fields:
+                        member.save(update_fields=[*fields, 'updated_at'])
+                    if not leader.member_id:
+                        leader.phone = leader.phone or member.phone
+                        leader.email = leader.email or member.email
+
+                if occupies_seat:
+                    peers.filter(board_position=role).exclude(pk__in=live.values('pk')).update(board_position=None)
+                    if linked:
+                        # The previous term keeps its recorded name and contact details.
+                        linked.member = None
+                        linked.board_position = None
+                        linked.save(update_fields=['member', 'board_position', 'updated_at'])
+                leader.name = member.full_name[:150]
+                leader.position = role.label
+                leader.board_position = role if occupies_seat else None
+                leader.member = member if not linked or occupies_seat else None
+                leader.save()
+                self.object = leader
+        except IntegrityError:
+            form.add_error(None, 'El cargo o el RUT ya está registrado. Revisa los dirigentes de la organización.')
+            return self.form_invalid(form)
+
+        messages.success(self.request, 'Dirigente guardado. Los períodos anteriores se conservan en la ficha.')
+        if created_neighbor and created_neighbor.email and created_neighbor.portal_active:
+            try:
+                delivered = send_junta_link(self.request, created_neighbor)
+            except OSError:
+                delivered = False
+            if not delivered:
+                messages.warning(self.request, 'El correo no pudo enviarse. Puedes reenviarlo desde Integrantes de Mi junta.')
+        return redirect(self.get_success_url())
+
+
+class LeaderCreateView(WriteMixin, LeaderFormMixin, CreateView):
+    pass
+
 
 class LeaderUpdateView(WriteMixin, LeaderFormMixin, UpdateView):
     def get_queryset(self):

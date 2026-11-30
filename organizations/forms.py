@@ -1,7 +1,13 @@
 from django import forms
+from django.contrib.auth.forms import UsernameField
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.exceptions import ValidationError
 from django.db.models import Q
 from events.validators import normalize_chilean_rut
 from personal.models import Delegation
+from .community_forms import MemberDetailsForm, clean_person_name
 from .models import Organization, OrganizationLeader
 
 class StyledForm(forms.ModelForm):
@@ -51,11 +57,85 @@ class OrganizationForm(StyledForm):
                 self.add_error('rut', 'Ya existe una organización con este RUT en la delegación.')
         return data
 
+class OrganizationRegistrationForm(OrganizationForm):
+    portal_username = UsernameField(label='Usuario del portal', max_length=150, validators=[
+        UnicodeUsernameValidator(),
+    ], widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+    portal_password = forms.CharField(
+        label='Contraseña inicial', strip=False, max_length=128,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+
+    def clean_portal_username(self):
+        username = self.cleaned_data['portal_username']
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError('Este nombre de usuario ya está en uso.')
+        return username
+
+    def clean(self):
+        data = super().clean()
+        if data.get('portal_password'):
+            user = User(username=data.get('portal_username', ''), email=data.get('email', ''),
+                        first_name='Administrador', last_name=data.get('name', '')[:150])
+            try:
+                validate_password(data['portal_password'], user)
+            except ValidationError as error:
+                self.add_error('portal_password', error)
+        return data
+
+
+class InitialLeaderForm(MemberDetailsForm):
+    def __init__(self, *args, position, **kwargs):
+        super().__init__(*args, prefix=position.value.lower(), empty_permitted=True,
+                         use_required_attribute=False, **kwargs)
+        self.position = position
+        for field in self.fields.values():
+            field.required = True
+
+
 class LeaderForm(StyledForm):
+    rut = forms.CharField(label='RUT', max_length=12, widget=forms.TextInput(attrs={
+        'placeholder': '12.345.678-5',
+    }))
+    names = forms.CharField(label='Nombres', max_length=75)
+    lastnames = forms.CharField(label='Apellidos', max_length=100)
+    cargo = forms.ChoiceField(
+        label='Cargo de la directiva',
+        choices=[('', 'Selecciona un cargo'), *OrganizationLeader.BoardPosition.choices],
+    )
+
     class Meta:
         model = OrganizationLeader
-        fields = ['name', 'position', 'phone', 'email', 'starts_on', 'ends_on', 'is_active', 'observations']
+        fields = ['rut', 'names', 'lastnames', 'cargo', 'phone', 'email', 'starts_on', 'ends_on', 'is_active', 'observations']
         widgets = {name: forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}) for name in ['starts_on', 'ends_on']}
+
+    def __init__(self, *args, organization, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.organization = organization
+        if self.instance.member_id:
+            member = self.instance.member
+            self.initial.update(rut=member.rut, names=member.names, lastnames=member.lastnames)
+            if member.rut:
+                self.fields['rut'].disabled = True
+        elif self.instance.pk:
+            names, _, lastnames = self.instance.name.partition(' ')
+            self.initial.update(names=names, lastnames=lastnames)
+        if self.instance.pk:
+            self.initial['cargo'] = self.instance.board_position or next((
+                code for code, labels in OrganizationLeader.LEGACY_POSITIONS.items()
+                if self.instance.position.casefold() in {label.casefold() for label in labels}
+            ), None)
+
+    def clean_rut(self):
+        return normalize_chilean_rut(self.cleaned_data['rut'])
+
+    def clean_names(self):
+        return clean_person_name(self.cleaned_data['names'])
+
+    def clean_lastnames(self):
+        return clean_person_name(self.cleaned_data['lastnames'])
+
+    clean_phone = MemberDetailsForm.clean_phone
 
 
 class ExistingAttentionForm(forms.Form):

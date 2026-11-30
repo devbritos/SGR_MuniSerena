@@ -35,7 +35,7 @@
                             {% if event.status != 'CANCELLED' %}
                             <form method="post" action="{% url 'events:event_cancel' event.pk %}" class="d-inline">
                                 {% csrf_token %}
-                                <button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('¿Cancelar este evento? Se conservarán las inscripciones.');">Cancelar</button>
+                                <button class="btn btn-sm btn-outline-danger" type="submit" data-confirm-delete="El evento quedará cancelado y se conservarán las inscripciones." data-confirm-label="Cancelar evento">Cancelar</button>
                             </form>
                             {% endif %}
                         </td>

@@ -1,0 +1,162 @@
+<div class="modal fade" id="sgr-confirmation-modal" tabindex="-1" aria-labelledby="sgr-confirmation-title" aria-describedby="sgr-confirmation-description" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content"></div>
+    </div>
+</div>
+<template id="sgr-confirmation-template">
+    <div class="modal-header">
+        <h2 class="modal-title fs-5" id="sgr-confirmation-title"></h2>
+        <button type="button" class="btn-close" data-confirm-cancel aria-label="Cerrar"></button>
+    </div>
+    <div class="modal-body">
+        <p class="mb-0" id="sgr-confirmation-description"></p>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-confirm-cancel>Cancelar</button>
+        <button type="button" class="btn" data-confirm-accept></button>
+    </div>
+</template>
+<script>
+(() => {
+    if (!window.bootstrap?.Modal) return;
+
+    const dialog = document.getElementById('sgr-confirmation-modal');
+    const template = document.getElementById('sgr-confirmation-template');
+    const modal = bootstrap.Modal.getOrCreateInstance(dialog);
+    const confirmed = new WeakSet();
+    const editPath = /\/(?:editar|edit)\/?$/i;
+    const removePath = /\/(?:desactivar|deactivate|eliminar|delete|archivar|archive)\/?$/i;
+    let pending = null;
+
+    function confirmationFor(form, submitter) {
+        const action = new URL(submitter?.getAttribute('formaction') || form.getAttribute('action') || window.location.href, window.location.href);
+        if (action.origin !== window.location.origin) return null;
+
+        const button = submitter || form.querySelector('[data-confirm-delete]');
+        const remove = button?.hasAttribute('data-confirm-delete') || removePath.test(action.pathname);
+        const change = form.hasAttribute('data-confirm-change') || editPath.test(action.pathname);
+        if (!remove && !change) return null;
+
+        const label = button?.dataset.confirmLabel || button?.textContent.trim();
+        return remove ? {
+            title: label || 'Confirmar acción',
+            description: button?.dataset.confirmDelete || '¿Confirmas que quieres continuar con esta acción?',
+            label: label || 'Confirmar',
+            style: 'btn-danger',
+        } : {
+            title: 'Guardar cambios',
+            description: '¿Confirmas que quieres guardar los cambios?',
+            label: 'Confirmar cambios',
+            style: 'btn-primary',
+        };
+    }
+
+    function finish(accept) {
+        const current = pending;
+        if (!current) return;
+        pending = null;
+
+        function submitOrFocus() {
+            if (!accept) {
+                current.trigger?.focus();
+                return;
+            }
+            if (!current.form.isConnected) return;
+            confirmed.add(current.form);
+            try {
+                current.form.requestSubmit(current.submitter || undefined);
+            } finally {
+                confirmed.delete(current.form);
+            }
+        }
+
+        if (current.host === dialog) {
+            dialog.addEventListener('hidden.bs.modal', () => {
+                current.panel.forEach((part) => part.remove());
+                submitOrFocus();
+            }, {once: true});
+            modal.hide();
+            return;
+        }
+
+        current.host.removeEventListener('hide.bs.modal', current.preventHide);
+        current.panel.forEach((part) => part.remove());
+        current.hidden.forEach((element) => element.classList.remove('d-none'));
+        for (const [name, value] of current.accessibility) {
+            if (value === null) current.host.removeAttribute(name);
+            else current.host.setAttribute(name, value);
+        }
+        submitOrFocus();
+    }
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        const submitter = event.submitter;
+        if (!(form instanceof HTMLFormElement) || event.defaultPrevented || confirmed.has(form)) return;
+        const method = submitter?.getAttribute('formmethod') || form.getAttribute('method') || 'get';
+        if (method.toLowerCase() !== 'post') return;
+        const options = confirmationFor(form, submitter);
+        if (!options) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (pending) return;
+
+        const host = form.closest('.modal.show') || dialog;
+        const content = host.querySelector('.modal-content');
+        if (!content) return;
+        const fragment = template.content.cloneNode(true);
+        const panel = [...fragment.children];
+        fragment.querySelector('#sgr-confirmation-title').textContent = options.title;
+        fragment.querySelector('#sgr-confirmation-description').textContent = options.description;
+        const accept = fragment.querySelector('[data-confirm-accept]');
+        accept.textContent = options.label;
+        accept.classList.add(options.style);
+        accept.addEventListener('click', () => finish(true));
+        const cancel = fragment.querySelector('.modal-footer [data-confirm-cancel]');
+        fragment.querySelectorAll('[data-confirm-cancel]').forEach((button) => {
+            button.addEventListener('click', () => finish(false));
+        });
+
+        const hidden = [];
+        const accessibility = [];
+        const preventHide = (event) => {
+            if (event.target !== host) return;
+            event.preventDefault();
+            finish(false);
+        };
+        pending = {form, submitter, host, panel, hidden, accessibility, preventHide, trigger: submitter || document.activeElement};
+
+        if (host !== dialog) {
+            for (const child of content.children) {
+                if (child.classList.contains('d-none')) continue;
+                child.classList.add('d-none');
+                hidden.push(child);
+            }
+            for (const [name, id] of [['aria-labelledby', 'sgr-confirmation-title'], ['aria-describedby', 'sgr-confirmation-description']]) {
+                accessibility.push([name, host.getAttribute(name)]);
+                host.setAttribute(name, id);
+            }
+            host.addEventListener('hide.bs.modal', preventHide);
+        }
+
+        content.append(fragment);
+        if (host === dialog) {
+            dialog.addEventListener('shown.bs.modal', () => cancel.focus(), {once: true});
+            modal.show();
+        } else {
+            cancel.focus();
+        }
+    }, true);
+
+    dialog.addEventListener('hide.bs.modal', () => {
+        if (pending?.host !== dialog) return;
+        const current = pending;
+        pending = null;
+        dialog.addEventListener('hidden.bs.modal', () => {
+            current.panel.forEach((part) => part.remove());
+            current.trigger?.focus();
+        }, {once: true});
+    });
+})();
+</script>

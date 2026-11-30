@@ -1,60 +1,168 @@
-{% extends 'organizations/base.html' %}
+﻿{% extends 'organizations/base.html' %}
 {% block title %}{{ object.name }} · Organización{% endblock %}
+{% block extra_head %}
+  {{ block.super }}
+  <style>
+    {% include 'organizations/_attention_buttons.css.html' %}
+    {% include 'organizations/_detail.css.html' %}
+  </style>
+{% endblock %}
 {% block organization_content %}
-<style>{% include 'organizations/_attention_buttons.css.html' %}</style>
-{% if user|can_visit:'organizations:list' %}<a class="btn btn-outline-secondary mb-3" href="{% url 'organizations:list' %}">Volver a organizaciones</a>{% endif %}
-<div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
-  <div><h1 class="h3">{{ object.name }}</h1><p class="text-muted">{{ object.delegation.name }} · {{ object.get_status_display }}</p></div>
-  {% if can_manage %}{% if user|can_visit:'organizations:update' %}<a class="btn btn-outline-primary align-self-start" href="{% url 'organizations:update' object.pk %}">Editar organización</a>{% endif %}{% endif %}
-</div>
-<section class="card p-3 p-md-4 mb-4">
-  <h2 class="h5">Antecedentes</h2>
-  <dl class="row mb-0">
-    <dt class="col-sm-4">RUT / Registro</dt><dd class="col-sm-8">{{ object.rut|default:'Sin RUT' }} / {{ object.registry_number|default:'Sin número de registro' }}</dd>
-    <dt class="col-sm-4">Tipo</dt><dd class="col-sm-8">{{ object.organization_type|default:'Sin indicar' }}</dd>
-    <dt class="col-sm-4">Sector / Dirección</dt><dd class="col-sm-8">{{ object.territory|default:'Sin sector' }} · {{ object.address|default:'Sin dirección' }}</dd>
-    <dt class="col-sm-4">Contacto</dt><dd class="col-sm-8">{{ object.phone|default:'Sin teléfono' }} · {{ object.email|default:'Sin correo' }}</dd>
-    <dt class="col-sm-4">Observaciones</dt><dd class="col-sm-8">{{ object.observations|default:'Sin observaciones'|linebreaksbr }}</dd>
-  </dl>
-</section>
-<section class="card p-3 p-md-4 mb-4">
-  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-    <div><h2 class="h5">Atenciones vinculadas</h2><p class="text-muted small">Solicitudes registradas a nombre de esta organización.</p></div>
-    {% if can_manage %}<div class="d-flex flex-wrap gap-2">
-      {% if object.status != 'INACTIVE' %}{% if user|can_visit:'atenciones:attention_create' %}<a class="btn organization-attention-secondary" href="{% url 'atenciones:attention_create' %}?organization={{ object.pk }}">Registrar atención</a>{% endif %}{% endif %}
-      {% if user|can_visit:'organizations:attention_link' %}<a class="btn organization-attention-primary" href="{% url 'organizations:attention_link' object.pk %}"><i class="bi bi-link-45deg" aria-hidden="true"></i> Vincular atención existente</a>{% endif %}
-    </div>{% endif %}
-  </div>
-  {% for attention in attentions %}
-  <article class="border rounded p-3 mb-2 d-flex flex-wrap justify-content-between gap-2">
-    <div><strong>Atención #{{ attention.pk }}</strong><p class="mb-1">{{ attention.requester_name }} · {{ attention.attention_type.name }} / {{ attention.sub_attention.name }}</p><small class="text-muted">{{ attention.created_at|date:"d/m/Y H:i" }} · {{ attention.get_status_display }}</small></div>
-    {% if user|can_visit:'atenciones:attention_detail' %}<a class="btn btn-sm btn-outline-secondary align-self-start" href="{% url 'atenciones:attention_detail' attention.pk %}">Abrir atención</a>{% endif %}
-  </article>
-  {% empty %}<p class="text-muted mb-0">No hay atenciones vinculadas a esta organización.</p>{% endfor %}
-  {% if attention_page.has_other_pages %}<nav class="d-flex justify-content-between align-items-center gap-2 mt-3" aria-label="Páginas de atenciones vinculadas"><span class="small">Página {{ attention_page.number }} de {{ attention_page.paginator.num_pages }}</span><div>{% if attention_page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?attention_page={{ attention_page.previous_page_number }}">Anterior</a>{% endif %} {% if attention_page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?attention_page={{ attention_page.next_page_number }}">Siguiente</a>{% endif %}</div></nav>{% endif %}
-</section>
-<section class="card p-3 p-md-4">
-  <h2 class="h5">Eventos y convocatorias</h2>
-  {% for invitation in event_page %}<article class="border rounded p-3 mb-2 d-flex flex-wrap justify-content-between gap-2"><div><strong>{{ invitation.event.title }}</strong><p class="small mb-1">{{ invitation.event.starts_at|date:'d/m/Y H:i' }} · {{ invitation.event.location }}</p><span class="small">{{ invitation.get_status_display }}{% if invitation.event.status == 'CANCELLED' %} · Evento cancelado{% endif %}</span></div>{% if user|can_visit:'events:organization_invitations' %}<a class="btn btn-sm btn-outline-danger align-self-start" href="{% url 'events:organization_invitations' invitation.event_id %}">Ver convocatoria</a>{% endif %}</article>{% empty %}<p class="text-muted">Esta organización aún no tiene convocatorias registradas.</p>{% endfor %}
-  {% if event_page.has_other_pages %}<nav class="d-flex gap-2 align-items-center" aria-label="Páginas de eventos"><span class="small">Página {{ event_page.number }} de {{ event_page.paginator.num_pages }}</span>{% if event_page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?event_page={{ event_page.previous_page_number }}">Anterior</a>{% endif %}{% if event_page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?event_page={{ event_page.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
-</section>
-<section class="card p-3 p-md-4 mt-4">
-  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-    <div><h2 class="h5">Dirigentes y períodos</h2><p class="text-muted small">Las fechas describen el período registrado; no certifican la vigencia legal de la organización.</p></div>
-    {% if can_manage %}{% if user|can_visit:'organizations:leader_create' %}<a class="btn btn-outline-primary align-self-start" href="{% url 'organizations:leader_create' object.pk %}">Agregar dirigente</a>{% endif %}{% endif %}
-  </div>
-  {% for leader in leaders %}
-  <article class="border rounded p-3 mb-2">
-    <div class="d-flex flex-wrap justify-content-between gap-2">
-      <div><strong>{{ leader.name }}</strong> · {{ leader.position }}
-        <p class="small mb-1">{{ leader.phone|default:'Sin teléfono' }} · {{ leader.email|default:'Sin correo' }}</p>
-        <p class="small mb-1">{{ leader.starts_on|date:'d/m/Y'|default:'Inicio sin registrar' }} · {{ leader.ends_on|date:'d/m/Y'|default:'Término sin registrar' }}</p>
-        <span class="badge bg-light text-dark border">{{ leader.validity_label }}</span>
-        {% if leader.observations %}<p class="small mt-2 mb-0">{{ leader.observations|linebreaksbr }}</p>{% endif %}
+<div class="org-detail">
+  {% if user|can_visit:'organizations:list' %}
+    <a class="org-back" href="{% url 'organizations:list' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Organizaciones comunitarias</a>
+  {% endif %}
+
+  <header class="org-hero">
+    <div class="org-hero-identity">
+      <div class="org-hero-icon"><i class="bi bi-houses" aria-hidden="true"></i></div>
+      <div class="org-hero-text">
+        <p class="org-hero-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ object.delegation.name }}{% if object.territory %} · {{ object.territory }}{% endif %}</p>
+        <h1>{{ object.name }}</h1>
+        <div class="org-hero-meta">
+          <span class="org-status org-status-{{ object.status|lower }}">{{ object.get_status_display }}</span>
+          {% if object.organization_type %}<span>{{ object.organization_type }}</span>{% endif %}
+        </div>
       </div>
-      {% if can_manage %}{% if user|can_visit:'organizations:leader_update' %}<a class="btn btn-sm btn-outline-secondary align-self-start" href="{% url 'organizations:leader_update' object.pk leader.pk %}">Editar dirigente</a>{% endif %}{% endif %}
     </div>
-  </article>
-  {% empty %}<p class="text-muted">Todavía no hay dirigentes registrados. Puedes agregarlos cuando cuentes con sus antecedentes.</p>{% endfor %}
-</section>
+    {% if can_manage and user|can_visit:'organizations:update' %}
+      <a class="btn btn-light" href="{% url 'organizations:update' object.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar organización</a>
+    {% endif %}
+  </header>
+
+  <nav class="org-section-nav" aria-label="Secciones de la ficha">
+    <a href="#antecedentes"><i class="bi bi-card-text" aria-hidden="true"></i> Antecedentes</a>
+    <a href="#directiva"><i class="bi bi-people" aria-hidden="true"></i> Dirigentes <span>{{ leaders|length }}</span></a>
+    <a href="#atenciones"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Atenciones <span>{{ attention_page.paginator.count }}</span></a>
+    <a href="#eventos"><i class="bi bi-calendar-event" aria-hidden="true"></i> Eventos <span>{{ event_page.paginator.count }}</span></a>
+  </nav>
+
+  <div class="org-grid">
+    <section id="antecedentes" class="card org-panel" aria-labelledby="antecedentes-title">
+      <div class="org-panel-heading">
+        <span class="org-icon"><i class="bi bi-card-text" aria-hidden="true"></i></span>
+        <h2 id="antecedentes-title">Antecedentes</h2>
+      </div>
+      <dl class="org-facts">
+        <div><dt>RUT</dt><dd>{{ object.rut|default:'Sin registrar' }}</dd></div>
+        <div><dt>Número de registro</dt><dd>{{ object.registry_number|default:'Sin registrar' }}</dd></div>
+        <div><dt>Sector</dt><dd>{{ object.territory|default:'Sin registrar' }}</dd></div>
+        <div><dt>Dirección</dt><dd>{{ object.address|default:'Sin registrar' }}</dd></div>
+        <div><dt>Teléfono</dt><dd>{{ object.phone|default:'Sin registrar' }}</dd></div>
+        <div><dt>Correo</dt><dd>{{ object.email|default:'Sin registrar' }}</dd></div>
+      </dl>
+      {% if object.observations %}
+        <div class="org-note"><h3>Observaciones</h3><p>{{ object.observations|linebreaksbr }}</p></div>
+      {% endif %}
+    </section>
+
+    <section id="directiva" class="card org-panel" aria-labelledby="directiva-title">
+      <div class="org-panel-heading">
+        <span class="org-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+        <div>
+          <h2 id="directiva-title">Dirigentes y períodos</h2>
+          <p>Las fechas registradas no certifican la vigencia legal.</p>
+        </div>
+        {% if can_manage and user|can_visit:'organizations:leader_create' %}
+          <a class="btn btn-sm btn-outline-primary org-panel-action" href="{% url 'organizations:leader_create' object.pk %}"><i class="bi bi-person-plus" aria-hidden="true"></i> Agregar dirigente</a>
+        {% endif %}
+      </div>
+      <div class="org-entries">
+        {% for leader in leaders %}
+          <article class="org-entry">
+            <div class="org-entry-main">
+              <h3>{{ leader.name }}</h3>
+              <p>{{ leader.position }} <span class="org-tag">{{ leader.validity_label }}</span></p>
+              <p>{{ leader.phone|default:'Sin teléfono' }} · {{ leader.email|default:'Sin correo' }}</p>
+              <p class="org-period"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ leader.starts_on|date:'d/m/Y'|default:'Inicio sin registrar' }} – {{ leader.ends_on|date:'d/m/Y'|default:'Término sin registrar' }}</p>
+              {% if leader.observations %}<p>{{ leader.observations|linebreaksbr }}</p>{% endif %}
+            </div>
+            {% if can_manage and user|can_visit:'organizations:leader_update' %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'organizations:leader_update' object.pk leader.pk %}" aria-label="Editar dirigente {{ leader.name }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar dirigente</a>
+            {% endif %}
+          </article>
+        {% empty %}
+          <p class="org-empty">Todavía no hay dirigentes registrados.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section id="atenciones" class="card org-panel" aria-labelledby="atenciones-title">
+    <div class="org-panel-heading">
+      <span class="org-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span>
+      <div>
+        <h2 id="atenciones-title">Atenciones vinculadas</h2>
+        <p>Solicitudes registradas a nombre de esta organización.</p>
+      </div>
+      {% if can_manage %}
+        <div class="org-panel-action">
+          {% if object.status != 'INACTIVE' and user|can_visit:'atenciones:attention_create' %}
+            <a class="btn organization-attention-secondary" href="{% url 'atenciones:attention_create' %}?organization={{ object.pk }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Registrar atención</a>
+          {% endif %}
+          {% if user|can_visit:'organizations:attention_link' %}
+            <a class="btn organization-attention-primary" href="{% url 'organizations:attention_link' object.pk %}"><i class="bi bi-link-45deg" aria-hidden="true"></i> Vincular atención existente</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="org-entries">
+      {% for attention in attentions %}
+        <article class="org-entry">
+          <div class="org-entry-main">
+            <h3>Atención #{{ attention.pk }}</h3>
+            <p>{{ attention.requester_name }} · {{ attention.attention_type.name }} / {{ attention.sub_attention.name }}</p>
+            <p>{{ attention.created_at|date:"d/m/Y H:i" }} <span class="org-tag">{{ attention.get_status_display }}</span></p>
+          </div>
+          {% if user|can_visit:'atenciones:attention_detail' %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'atenciones:attention_detail' attention.pk %}">Abrir atención <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="org-empty">No hay atenciones vinculadas a esta organización.</p>
+      {% endfor %}
+    </div>
+    {% if attention_page.has_other_pages %}
+      <nav class="org-pagination" aria-label="Páginas de atenciones vinculadas">
+        <span>Página {{ attention_page.number }} de {{ attention_page.paginator.num_pages }}</span>
+        <div>
+          {% if attention_page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring attention_page=attention_page.previous_page_number %}#atenciones">Anterior</a>{% endif %}
+          {% if attention_page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring attention_page=attention_page.next_page_number %}#atenciones">Siguiente</a>{% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </section>
+
+  <section id="eventos" class="card org-panel" aria-labelledby="eventos-title">
+    <div class="org-panel-heading">
+      <span class="org-icon"><i class="bi bi-calendar-event" aria-hidden="true"></i></span>
+      <h2 id="eventos-title">Eventos y convocatorias</h2>
+    </div>
+    <div class="org-entries">
+      {% for invitation in event_page %}
+        <article class="org-entry">
+          <div class="org-entry-main">
+            <h3>{{ invitation.event.title }}</h3>
+            <p>{{ invitation.event.starts_at|date:'d/m/Y H:i' }} · {{ invitation.event.location }}</p>
+            <p><span class="org-tag">{{ invitation.get_status_display }}</span>{% if invitation.event.status == 'CANCELLED' %} <span class="org-tag org-tag-cancelled">Evento cancelado</span>{% endif %}</p>
+          </div>
+          {% if user|can_visit:'events:organization_invitations' %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'events:organization_invitations' invitation.event_id %}">Ver convocatoria <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="org-empty">Esta organización aún no tiene convocatorias registradas.</p>
+      {% endfor %}
+    </div>
+    {% if event_page.has_other_pages %}
+      <nav class="org-pagination" aria-label="Páginas de eventos">
+        <span>Página {{ event_page.number }} de {{ event_page.paginator.num_pages }}</span>
+        <div>
+          {% if event_page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring event_page=event_page.previous_page_number %}#eventos">Anterior</a>{% endif %}
+          {% if event_page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring event_page=event_page.next_page_number %}#eventos">Siguiente</a>{% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
