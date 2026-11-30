@@ -10,6 +10,7 @@ from django.urls import reverse_lazy, reverse
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView, View
 from django.utils import timezone
 from configuration.models import Period
+from configuration.periods import default_period
 from .models import Activity, Evidence, approved_activity_queryset
 from .forms import (
     ActivityForm,
@@ -539,7 +540,7 @@ class TrafficLightView(
                 raise Http404
             period = get_object_or_404(periods, pk=int(requested_period))
         else:
-            period = periods.filter(status=True).first() or periods.first()
+            period = default_period(periods)
         context['periods'] = periods
         context['selected_period_id'] = period.pk if period else None
 

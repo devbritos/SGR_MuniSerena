@@ -3,6 +3,7 @@
 {% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} ítem de medición — SGR{% endblock %}
 {% block content %}
 <main class="container py-4 py-lg-5" style="max-width: 920px;">
+    {% include 'configuration/_setup_nav.html' %}
     <header class="mb-4">
         <a href="{% url 'configuration:measuring_list' %}" class="small text-decoration-none">
             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver a ítems de medición

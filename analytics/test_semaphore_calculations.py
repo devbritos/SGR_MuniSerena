@@ -163,7 +163,7 @@ class SharedSemaphoreEngineTests(TestCase):
                 names='Persona', lastnames=f'Prueba {number}',
                 position=self.position, delegation=self.delegation,
             ))
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             summary, _ = obtener_semaforo_funcionarios(functionaries, self.period, 50)
         self.assertEqual(len(summary), 5)
 

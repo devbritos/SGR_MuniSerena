@@ -48,6 +48,8 @@ class SubAttention(BaseModel):
 
 
 class Attention(BaseModel):
+    completion_functionary = models.ForeignKey('personal.Functionary', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='completed_attentions', verbose_name='Funcionario acreditado por la resolución')
     class Status(models.TextChoices):
         UNCLASSIFIED = 'UNCLASSIFIED', 'Sin clasificar'
         PENDING = 'PENDING', 'Pendiente'
@@ -162,6 +164,13 @@ class Attention(BaseModel):
     @property
     def is_overdue(self):
         return bool(self.status != self.Status.CLOSED and self.next_contact_date and self.next_contact_date < timezone.localdate())
+
+    def save(self, *args, **kwargs):
+        if self.status == self.Status.CLOSED and self.closure_outcome == self.Outcome.RESOLVED and self.closed_at and not self.completion_functionary_id:
+            self.completion_functionary_id = self.followup_responsible_id or self.functionary_id
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = set(kwargs['update_fields']) | {'completion_functionary'}
+        return super().save(*args, **kwargs)
 
 
 class AttentionFollowUp(models.Model):

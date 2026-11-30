@@ -793,14 +793,8 @@
             <a href="{% url 'personal:delegation_list' %}" class="sidebar-link {% if 'delegations' in request.path %}active{% endif %}">
                 <i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Delegaciones
             </a>
-            <a href="{% url 'configuration:goal_list' %}" class="sidebar-link {% if 'metas' in request.path %}active{% endif %}">
-                <i class="bi bi-bar-chart-fill" aria-hidden="true"></i> Metas y ponderaciones
-            </a>
-            <a href="{% url 'configuration:period_create' %}" class="sidebar-link {% if 'periodos' in request.path %}active{% endif %}">
-                <i class="bi bi-calendar-plus" aria-hidden="true"></i> Nuevo período
-            </a>
-            <a href="{% url 'configuration:measuring_list' %}" class="sidebar-link {% if 'items' in request.path %}active{% endif %}">
-                <i class="bi bi-list-check" aria-hidden="true"></i> Ítems de medición
+            <a href="{% url 'configuration:period_list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'configuration' %}active{% endif %}">
+                <i class="bi bi-bar-chart-fill" aria-hidden="true"></i> Configurar semáforo
             </a>
             {% if user|can_visit:'atenciones:attention_type_list' %}<a href="{% url 'atenciones:attention_type_list' %}" class="sidebar-link {% if 'tipos' in request.path %}active{% endif %}">
                 <i class="bi bi-tags-fill" aria-hidden="true"></i> Tipos de atención

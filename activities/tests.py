@@ -575,7 +575,7 @@ class ActivityValidationAndTrafficLightTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['period'], historical_period)
         self.assertContains(response, 'Período de medición')
-        self.assertContains(response, 'Histórico')
+        self.assertContains(response, 'Finalizado')
 
     def test_traffic_light_shows_empty_state_without_available_periods(self):
         self.period.deleted_at = timezone.now()

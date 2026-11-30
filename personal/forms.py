@@ -537,7 +537,7 @@ class FunctionaryRoleForm(forms.ModelForm):
         self.fields['role'].queryset = Role.objects.filter(
             is_active=True,
             deleted_at__isnull=True,
-        )
+        ).exclude(role_name__in=['NEIGHBORHOOD_MEMBER', 'NEIGHBORHOOD_ADMIN'])
 
     def clean(self):
         cleaned_data = super().clean()
