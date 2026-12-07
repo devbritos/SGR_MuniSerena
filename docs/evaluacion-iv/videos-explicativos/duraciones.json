@@ -1,0 +1,44 @@
+[
+  {
+    "archivo": "01-configurar-periodo.mp4",
+    "titulo": "Configurar un período",
+    "duracion_s": 33.0,
+    "fuente": "01-metas-e-indicadores.mp4"
+  },
+  {
+    "archivo": "02-asignar-meta-por-cargo.mp4",
+    "titulo": "Asignar una meta por cargo",
+    "duracion_s": 34.0,
+    "fuente": "01-metas-e-indicadores.mp4"
+  },
+  {
+    "archivo": "03-dashboard-e-indicadores.mp4",
+    "titulo": "Dashboard e indicadores",
+    "duracion_s": 34.0,
+    "fuente": "01-metas-e-indicadores.mp4"
+  },
+  {
+    "archivo": "04-perfil-coordinador.mp4",
+    "titulo": "Perfil Coordinador",
+    "duracion_s": 34.0,
+    "fuente": "02-perfil-coordinador.mp4"
+  },
+  {
+    "archivo": "05-perfil-funcionario.mp4",
+    "titulo": "Perfil Funcionario",
+    "duracion_s": 34.0,
+    "fuente": "03-compromiso-y-evidencia.mp4"
+  },
+  {
+    "archivo": "06-tubo-de-compromisos.mp4",
+    "titulo": "Tubo de compromisos",
+    "duracion_s": 35.0,
+    "fuente": "03-compromiso-y-evidencia.mp4"
+  },
+  {
+    "archivo": "07-adjuntar-evidencia.mp4",
+    "titulo": "Adjuntar evidencia",
+    "duracion_s": 35.0,
+    "fuente": "03-compromiso-y-evidencia.mp4"
+  }
+]

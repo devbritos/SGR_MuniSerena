@@ -8,6 +8,7 @@ La evaluación se ejecutó el 7 de diciembre de 2026 sobre la versión de develo
 | Informe final, manuales, pruebas y transferencia | SGR_La_Serena_Informe_Final.pdf |
 | Clips independientes y detalle de duración | evidencias/*.mp4, evidencias/videos.json |
 | Un video por funcionalidad | [Índice de siete videos](videos-por-funcion/README.md) |
+| Guías explicativas con acercamientos | [Índice de videos largos](videos-explicativos/README.md) |
 | Resultados y datos de prueba | evidencias/django.txt, javascript.txt, navegador.json, operacion.json, carga.csv, configuracion.txt |
 
 ## Ensayo de la exposición
