@@ -1,0 +1,4 @@
+PPTX abierto en PowerPoint y 13 diapositivas exportadas a PNG para revisión visual.
+13 diapositivas con notas del orador; 3 MP4 embebidos idénticos a las copias adjuntas (SHA-256).
+3 MP4 decodificados completos con FFmpeg; duración total 55,16 segundos.
+PDF abierto y leído con PyMuPDF: 11 páginas con marcadores de índice.

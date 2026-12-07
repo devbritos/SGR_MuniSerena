@@ -1,0 +1,129 @@
+{
+  "checks": [
+    {
+      "id": "INF-01 HTTP login",
+      "expected": 200,
+      "observed": 200,
+      "pass": true
+    },
+    {
+      "id": "INF-02 HTTP agenda autenticada",
+      "expected": 200,
+      "observed": 200,
+      "pass": true
+    },
+    {
+      "id": "SEG-01 acceso sin sesión",
+      "expected": 302,
+      "observed": 302,
+      "pass": true
+    },
+    {
+      "id": "SEG-02 funcionario fuera de administración",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "SEG-03 POST sin token CSRF",
+      "expected": 403,
+      "observed": 403,
+      "pass": true
+    },
+    {
+      "id": "SEG-04 protección MIME",
+      "expected": "nosniff",
+      "observed": "nosniff",
+      "pass": true
+    },
+    {
+      "id": "SEG-05 cookie de sesión HttpOnly (HTTP local)",
+      "expected": true,
+      "observed": true,
+      "pass": true
+    },
+    {
+      "id": "INF-03 integridad SQLite restaurada",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true
+    },
+    {
+      "id": "INF-04 restauración agenda_commitment",
+      "expected": 460,
+      "observed": 460,
+      "pass": true
+    },
+    {
+      "id": "INF-04 restauración atenciones_attention",
+      "expected": 1016,
+      "observed": 1016,
+      "pass": true
+    },
+    {
+      "id": "INF-04 restauración activities_evidence",
+      "expected": 209,
+      "observed": 209,
+      "pass": true
+    },
+    {
+      "id": "INF-04 restauración configuration_goal",
+      "expected": 6,
+      "observed": 6,
+      "pass": true
+    },
+    {
+      "id": "INF-05 adjuntos restaurados (byte a byte)",
+      "expected": 16,
+      "observed": 16,
+      "pass": true
+    }
+  ],
+  "stress": [
+    {
+      "concurrencia": 1,
+      "solicitudes": 60,
+      "http": {
+        "200": 60
+      },
+      "p50_ms": 154.6,
+      "p95_ms": 543.1,
+      "max_ms": 624.6,
+      "req_s": 4.2
+    },
+    {
+      "concurrencia": 5,
+      "solicitudes": 60,
+      "http": {
+        "200": 60
+      },
+      "p50_ms": 609.9,
+      "p95_ms": 2188.1,
+      "max_ms": 2381.9,
+      "req_s": 4.9
+    },
+    {
+      "concurrencia": 15,
+      "solicitudes": 60,
+      "http": {
+        "200": 60
+      },
+      "p50_ms": 1877.7,
+      "p95_ms": 6528.8,
+      "max_ms": 6881.5,
+      "req_s": 4.5
+    },
+    {
+      "concurrencia": 30,
+      "solicitudes": 60,
+      "http": {
+        "200": 60
+      },
+      "p50_ms": 3539.8,
+      "p95_ms": 11912.2,
+      "max_ms": 12024.9,
+      "req_s": 4.4
+    }
+  ],
+  "carga": "GET autenticado, mezcla de agenda, Mi panel y evidencias; 60 por escalón"
+}
