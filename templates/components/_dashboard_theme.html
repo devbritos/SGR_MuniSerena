@@ -1,5 +1,6 @@
-{# Keep the theme with dashboard content so live page refreshes load it as well. #}
-<style>{% include 'components/_dashboard_light_theme.css.html' %}</style>
+{% load static %}
+{# Also present in content for live refreshes from a different page. #}
+<link rel="stylesheet" href="{% static 'css/municipal-dashboard.css' %}">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute; pointer-events: none;">
     <defs>
         <filter id="dashboard-red-on-white" color-interpolation-filters="sRGB">

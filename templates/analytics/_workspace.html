@@ -1,0 +1,57 @@
+{% load static %}
+<header class="dashboard-welcome">
+    <div class="dashboard-welcome-content">
+        <p class="dashboard-eyebrow">{% if funcionario %}Mi espacio de trabajo{% else %}Resumen de gestión{% endif %}<span aria-hidden="true"> · </span><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:'l d \d\e F' }}</time></p>
+        <h1>Hola, {% if funcionario %}{{ funcionario.names }}{% else %}{{ request.user.first_name|default:request.user.username }}{% endif %}</h1>
+        {% if user.functionary %}<p class="dashboard-delegation"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ user.functionary.delegation.name }}</p>{% endif %}
+        {% if can_view_delegation_summary %}<a class="dashboard-welcome-link" href="{% url 'delegation_dashboard' %}">Semáforo por delegación <i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endif %}
+        <button type="button" id="dashboard-help-btn" class="dashboard-help-btn"><i class="bi bi-question-circle" aria-hidden="true"></i> Ayuda del panel</button>
+    </div>
+    <img class="dashboard-welcome-lighthouse" src="{% static 'images/laserena.png' %}" alt="" aria-hidden="true">
+</header>
+
+{% if operational_metrics %}
+<section class="dashboard-operational" aria-labelledby="operational-title">
+    <div class="dashboard-section-heading"><h2 id="operational-title">Resumen operativo</h2><span>{{ dashboard_scope_label }}</span></div>
+    <div class="dashboard-metrics">
+    {% for item in operational_metrics %}
+        <a class="dashboard-metric dashboard-metric--{{ item.tone }}" href="{{ item.url }}">
+            <div class="dashboard-metric-top"><span class="dashboard-metric-icon"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i></span><strong>{{ item.value }}</strong><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+            <span class="dashboard-metric-label">{{ item.label }}</span><small>{{ item.note }}</small>
+        </a>
+    {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if quick_actions %}
+<section class="dashboard-actions" aria-labelledby="dashboard-shortcuts-title">
+    <div class="dashboard-section-heading"><h2 id="dashboard-shortcuts-title">Acciones rápidas</h2><span class="visually-hidden">Accesos rápidos</span></div>
+    <div class="dashboard-action-grid">
+    {% for action in quick_actions %}
+        <a class="dashboard-shortcut" href="{{ action.url }}"><span class="dashboard-shortcut-icon"><i class="bi bi-{{ action.icon }}" aria-hidden="true"></i></span><span>{{ action.label }}</span><i class="bi bi-arrow-up-right shortcut-arrow" aria-hidden="true"></i></a>
+    {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="dashboard-priority" aria-labelledby="dashboard-priority-title">
+    <div class="dashboard-section-heading"><h2 id="dashboard-priority-title">Pendientes que requieren atención</h2><span>Por urgencia · hasta 6 registros</span></div>
+    <ul class="dashboard-work-list">
+    {% for item in priority_items %}
+        <li><a href="{{ item.url }}"><span class="work-marker work-marker--{{ item.tone }}" aria-hidden="true"></span><span class="work-description"><strong>{{ item.label }}</strong><small>{{ item.kind }} · {{ item.detail }}</small></span><span class="work-state"><span class="work-urgency work-urgency--{{ item.tone }}">{{ item.urgency }}</span><small>{{ item.status }} · {{ item.date_label }}: {{ item.date|date:'d/m/Y' }}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+    {% empty %}
+        <li class="dashboard-empty"><i class="bi bi-check-circle" aria-hidden="true"></i> No hay compromisos vencidos, por vencer en 7 días ni actividades por validar dentro de tu acceso.</li>
+    {% endfor %}
+    </ul>
+</section>
+
+<section class="dashboard-upcoming" aria-labelledby="upcoming-title">
+    <div class="dashboard-section-heading"><h2 id="upcoming-title">Agenda y próximos eventos</h2><span>Próximas fechas</span></div>
+    <ul class="dashboard-work-list">
+    {% for item in upcoming_items %}
+        <li><a href="{{ item.url }}"><time class="work-date" datetime="{{ item.date|date:'c' }}"><strong>{{ item.date|date:'d' }}</strong><span>{{ item.date|date:'M' }}</span></time><span class="work-description"><strong>{{ item.label }}</strong><small>{{ item.kind }} · {{ item.location }}</small></span><span class="work-state"><small>{{ item.date|date:'d/m/Y H:i' }}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+    {% empty %}<li class="dashboard-empty">No hay reuniones programadas ni eventos publicados próximos dentro de tu acceso.</li>{% endfor %}
+    </ul>
+</section>
+{% include 'analytics/_dashboard_tour.html' %}

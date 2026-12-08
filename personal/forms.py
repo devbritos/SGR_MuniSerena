@@ -555,6 +555,17 @@ class FunctionaryRoleForm(forms.ModelForm):
         return cleaned_data
 
 
+class PositionRoleSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        position = getattr(value, 'instance', None)
+        role = position.default_role if position else None
+        if role and role.is_active and role.deleted_at is None:
+            option['attrs']['data-default-role'] = str(role.pk)
+            option['attrs']['data-default-role-label'] = str(role)
+        return option
+
+
 class FunctionaryCustomForm(forms.ModelForm):
     # Campos para la cuenta de acceso Django
     username = forms.CharField(
@@ -625,7 +636,7 @@ class FunctionaryCustomForm(forms.ModelForm):
                 }
             ),
             "delegation": forms.Select(attrs={"class": "form-select"}),
-            "position": forms.Select(attrs={"class": "form-select"}),
+            "position": PositionRoleSelect(attrs={"class": "form-select"}),
         }
 
     def __init__(self, *args, authorized_delegations=None, **kwargs):
@@ -641,7 +652,7 @@ class FunctionaryCustomForm(forms.ModelForm):
         self.fields['position'].queryset = Position.objects.filter(
             validity=True,
             deleted_at__isnull=True,
-        )
+        ).select_related('default_role')
         self.fields['roles'].queryset = Role.objects.filter(
             is_active=True,
             deleted_at__isnull=True,

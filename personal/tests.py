@@ -124,6 +124,47 @@ class FunctionaryNameValidationTests(TestCase):
         self.assertTrue(update_form.is_valid(), update_form.errors)
 
 
+class FunctionaryDefaultRoleTests(TestCase):
+    def setUp(self):
+        self.role = Role.objects.create(role_name=Role.COORDINATOR)
+        self.extra_role = Role.objects.create(role_name=Role.VERIFIER)
+        self.position = Position.objects.create(name='Coordinación', default_role=self.role)
+        self.delegation = Delegation.objects.create(name='Delegación de prueba', field='URBANO')
+
+    def test_create_form_exposes_the_configured_role_for_each_position(self):
+        widget = str(FunctionaryCustomForm()['position'])
+        self.assertIn(f'data-default-role="{self.role.pk}"', widget)
+        self.assertIn(f'data-default-role-label="{self.role}"', widget)
+
+    def test_creation_assigns_default_role_even_without_posting_it_and_keeps_extra_roles(self):
+        form = FunctionaryCustomForm(data={
+            'names': 'María', 'lastnames': 'Pérez', 'position': self.position.pk,
+            'delegation': self.delegation.pk, 'username': 'maria_default_role',
+            'email': 'maria_role@example.com', 'password': 'Safe-Test-Password-742!',
+            'roles': [self.extra_role.pk],
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        functionary = form.save()
+        self.assertSetEqual(set(FunctionaryRole.objects.filter(functionary=functionary)
+                                .values_list('role_id', flat=True)), {self.role.pk, self.extra_role.pk})
+
+    def test_inactive_or_deleted_default_roles_are_neither_suggested_nor_assigned(self):
+        for attrs in ({'is_active': False}, {'is_active': True, 'deleted_at': timezone.now()}):
+            with self.subTest(attrs=attrs):
+                for name, value in attrs.items():
+                    setattr(self.role, name, value)
+                self.role.save()
+                self.assertNotIn('data-default-role=', str(FunctionaryCustomForm()['position']))
+                functionary = Functionary.objects.create(
+                    names='María', lastnames='Pérez', position=self.position, delegation=self.delegation)
+                self.assertFalse(FunctionaryRole.objects.filter(functionary=functionary).exists())
+
+    def test_position_without_default_role_does_not_suggest_a_role(self):
+        self.position.default_role = None
+        self.position.save()
+        self.assertNotIn('data-default-role=', str(FunctionaryCustomForm()['position']))
+
+
 class DelegationFormTests(TestCase):
     def test_labels_are_in_spanish_and_validation_required_fields_are_required(self):
         form = DelegationForm()

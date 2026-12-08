@@ -1,7 +1,9 @@
+from datetime import timedelta
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import Http404
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -68,6 +70,17 @@ class CommitmentListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrSta
 
     def get_queryset(self):
         queryset = get_commitment_scope(self.request.user)
+        if self.request.GET.get('overdue') == '1':
+            queryset = queryset.exclude(state=Commitment.State.DONE).filter(
+                commitment_date__lt=timezone.localdate(),
+                deleted_at__isnull=True,
+            )
+        else:
+            # Unfinished expired work is available through the overdue KPI.
+            queryset = queryset.exclude(
+                Q(commitment_date__lt=timezone.localdate())
+                & ~Q(state=Commitment.State.DONE)
+            )
 
         self.periods = Period.objects.filter(
             deleted_at__isnull=True,
@@ -150,6 +163,10 @@ class CommitmentListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrSta
         today = timezone.localdate()
         context['states'] = Commitment.State.choices
         commitments = get_commitment_scope(self.request.user)
+        if self.selected_period:
+            commitments = commitments.filter(commitment_date__range=(
+                self.selected_period.start_date, self.selected_period.end_date,
+            ))
         functionary = getattr(self.request.user, 'functionary', None)
         context['can_delete_commitments'] = (
             self.request.user.is_superuser
@@ -200,30 +217,35 @@ class CommitmentListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrSta
         context['view_switch_params'] = view_params.urlencode()
         if context['view_mode'] == 'kanban':
             page_commitments = list(context['commitments'])
-            colors = {
-                Commitment.State.JOINED: 'secondary',
-                Commitment.State.PENDING: 'warning',
-                Commitment.State.IN_PROGRESS: 'primary',
-                Commitment.State.DONE: 'success',
-            }
+            # Presentation groups only; persisted states and transitions stay intact.
+            groups = (
+                ('TODO', 'Por hacer', 'todo', (Commitment.State.JOINED, Commitment.State.PENDING)),
+                (Commitment.State.IN_PROGRESS, 'En gestión', 'progress', (Commitment.State.IN_PROGRESS,)),
+                (Commitment.State.DONE, 'Cumplido', 'done', (Commitment.State.DONE,)),
+            )
+            state_counts = dict(self.object_list.order_by().values_list('state').annotate(total=Count('pk')))
             context['kanban_columns'] = [
                 {
                     'value': value,
                     'label': label,
-                    'color': colors[value],
+                    'color': color,
+                    'count': sum(state_counts.get(state, 0) for state in states),
                     'items': [
                         commitment
                         for commitment in page_commitments
-                        if commitment.state == value
+                        if commitment.state in states
                     ],
                 }
-                for value, label in Commitment.State.choices
+                for value, label, color, states in groups
             ]
         context['today'] = today
         total_count = commitments.count()
         realized_count = commitments.filter(state=Commitment.State.DONE).count()
         context['completion_percentage'] = round((realized_count / total_count * 100), 1) if total_count > 0 else 0
         context['pending_count'] = commitments.exclude(state=Commitment.State.DONE).count()
+        context['due_soon_count'] = commitments.exclude(state=Commitment.State.DONE).filter(
+            commitment_date__range=(today, today + timedelta(days=7)),
+        ).count()
         context['expired_count'] = commitments.filter(
             commitment_date__lt=today
         ).exclude(state=Commitment.State.DONE).count()

@@ -23,7 +23,7 @@
                 </thead>
                 <tbody>
                     {% for event in events %}
-                    <tr>
+                    <tr id="event-{{ event.pk }}">
                         <td>{{ event.title }}</td>
                         <td>{{ event.get_event_type_display }}</td>
                         <td>{{ event.delegation.name }}</td>

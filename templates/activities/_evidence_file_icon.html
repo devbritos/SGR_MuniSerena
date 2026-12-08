@@ -1,0 +1,1 @@
+{% with suffix=e.file.name|lower|slice:'-4:' %}{% if suffix == '.pdf' %}<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>{% elif suffix == '.jpg' or suffix == '.png' or suffix == 'jpeg' or suffix == 'webp' or suffix == '.gif' %}<i class="bi bi-image" aria-hidden="true"></i>{% else %}<i class="bi bi-file-earmark-text" aria-hidden="true"></i>{% endif %}{% endwith %}

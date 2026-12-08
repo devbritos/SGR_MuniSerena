@@ -6,10 +6,11 @@ from openpyxl import load_workbook
 from django.test import TestCase
 from django.contrib.auth.models import User
 from django.urls import reverse
+from django.utils import timezone
 
 from personal.models import Delegation, Functionary, FunctionaryRole, Position, Role
 
-from .forms import PeriodForm
+from .forms import GoalForm, PeriodForm
 from .models import Goal, Measuring, Period
 
 # Create your tests here.
@@ -470,6 +471,56 @@ class GoalFormTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Selecciona al menos un cargo responsable.')
         self.assertFalse(Goal.objects.exists())
+
+    def test_weight_error_explains_available_total_and_correction(self):
+        Goal.objects.create(position=self.position_one, measuring=self.measuring,
+                            period=self.period, weight='85.50', target_value=10, unity='visitas')
+        other = Measuring.objects.create(service='Otra meta')
+        response = self.client.post(reverse('configuration:goal_create'), {
+            'positions': [self.position_one.pk], 'measuring': other.pk,
+            'period': self.period.pk, 'weight': '20', 'validity': 'on',
+            'target_value': '10', 'unity': 'visitas',
+        })
+        self.assertEqual(response.status_code, 200)
+        error = response.context['form'].errors['weight'][0]
+        for text in ('Cargo uno', '85.50%', '105.50%', '5.50 puntos porcentuales',
+                     'Disponible para esta meta: 14.50%', 'ajusta las otras metas'):
+            self.assertIn(text, error)
+        self.assertEqual(Goal.objects.count(), 1)
+
+    def test_weight_summary_excludes_group_inactive_and_deleted_goals(self):
+        group_id = uuid.uuid4()
+        grouped = [Goal.objects.create(
+            position=position, measuring=self.measuring, period=self.period,
+            weight=30, target_value=10, unity='visitas', group_id=group_id,
+        ) for position in (self.position_one, self.position_two)]
+        other = Measuring.objects.create(service='Otra meta')
+        remaining = Goal.objects.create(position=self.position_one, measuring=other,
+                                        period=self.period, weight=70, target_value=10, unity='visitas')
+        inactive = Measuring.objects.create(service='Indicador inactivo', validity=False)
+        Goal.objects.create(position=self.position_one, measuring=inactive,
+                            period=self.period, weight=100, target_value=10, unity='visitas')
+        Goal.objects.create(position=self.position_two, measuring=other,
+                            period=self.period, weight=100, target_value=10, unity='visitas', validity=False)
+        deleted = Measuring.objects.create(service='Indicador eliminado')
+        deleted.deleted_at = timezone.now()
+        deleted.save(update_fields=['deleted_at'])
+        Goal.objects.create(position=self.position_two, measuring=deleted,
+                            period=self.period, weight=100, target_value=10, unity='visitas')
+        response = self.client.get(reverse('configuration:goal_update', args=[grouped[0].pk]))
+        data = response.context['form'].weight_allocation_data
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['weight'], '70.00')
+        self.assertEqual(data[0]['url'], reverse('configuration:goal_update', args=[remaining.pk]))
+        self.assertContains(response, 'data-weight-allocation')
+        self.assertContains(response, 'goal-weight-data')
+
+        form = GoalForm(data={
+            'positions': [self.position_one.pk, self.position_two.pk],
+            'measuring': self.measuring.pk, 'period': self.period.pk,
+            'weight': '30', 'validity': 'on', 'target_value': '10', 'unity': 'visitas',
+        }, instance=grouped[0])
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 class PeriodCreateEntryPointTests(TestCase):

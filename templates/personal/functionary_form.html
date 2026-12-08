@@ -188,7 +188,7 @@
         </div>
 
         <div class="card-body p-3 p-md-4">
-            <form method="post">
+            <form method="post" {% if not object %}data-functionary-create{% endif %}>
                 {% csrf_token %}
 
                 {% if form.non_field_errors %}
@@ -231,6 +231,7 @@
                             <div class="functionary-role-options">
                                 <fieldset>
                                     <legend>Roles del sistema</legend>
+                                    {% if not object %}<p class="small text-muted" data-position-role-status role="status">Al elegir un cargo, se seleccionará su rol por defecto. Puedes añadir otros roles.</p>{% endif %}
                                     {{ form.roles }}
                                     {% if form.roles.help_text %}
                                     <div class="form-text">{{ form.roles.help_text }}</div>

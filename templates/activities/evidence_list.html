@@ -1,65 +1,84 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% block title %}Evidencias · Municipalidad de La Serena{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Evidencias</h2>
-    {% if user.functionary %}
-    {% if user|can_visit:'activities:evidence_create' %}<a href="{% url 'activities:evidence_create' %}" class="btn btn-primary">+ Subir evidencia</a>{% endif %}
+<style>{% include 'activities/_evidence_workspace.css.html' %}</style>
+<div class="evidence-workspace">
+    <header class="evidence-heading">
+        <div><h1><i class="bi bi-file-earmark-image" aria-hidden="true"></i> Evidencias</h1><p>Gestión y validación de evidencias de actividades.</p></div>
+        <div class="evidence-heading-actions">
+            <a class="evidence-export" href="{{ request.path }}?{{ evidence_filter_params }}&amp;export=xlsx"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Exportar a Excel</a>
+            {% if user.functionary %}{% if user|can_visit:'activities:evidence_create' %}<a class="evidence-upload" href="{% url 'activities:evidence_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Subir evidencia</a>{% endif %}{% endif %}
+        </div>
+    </header>
+    <div class="evidence-toolbar">
+        <form method="get" class="evidence-search-form" role="search">
+            <input type="hidden" name="view" value="{{ view_mode }}">
+            <input type="hidden" name="orden_fecha" value="{{ date_order }}">
+            <input type="hidden" name="orden_nombre" value="{{ name_order }}">
+            {% if selected_state %}<input type="hidden" name="state" value="{{ selected_state }}">{% endif %}
+            <label for="evidence-search" class="visually-hidden">Buscar evidencia, actividad o responsable</label>
+            <input id="evidence-search" type="search" name="q" value="{{ search_query }}" placeholder="Buscar evidencia, actividad o responsable...">
+            <button type="submit" aria-label="Buscar evidencias" title="Buscar evidencias"><i class="bi bi-search" aria-hidden="true"></i></button>
+        </form>
+        <div class="evidence-order" role="group" aria-label="Ordenar evidencias">
+            {% for control in evidence_order_controls %}<a href="{{ request.path }}?{{ control.query }}" role="button" class="evidence-order-button {% if control.key == 'orden_nombre' and control.value == 'az' %}evidence-order-alpha{% endif %} {% if control.active %}active{% endif %}" aria-pressed="{{ control.active|yesno:'true,false' }}" data-order="{{ control.value }}"><i class="bi bi-{{ control.icon }}" aria-hidden="true"></i> {{ control.label }}</a>{% endfor %}
+        </div>
+        <div class="evidence-view-switch" role="group" aria-label="Vista de evidencias">
+            <a href="{{ request.path }}?{{ evidence_view_params }}&amp;view=kanban" class="{% if view_mode == 'kanban' %}active{% endif %}" aria-pressed="{% if view_mode == 'kanban' %}true{% else %}false{% endif %}"><i class="bi bi-kanban" aria-hidden="true"></i> Kanban</a>
+            <a href="{{ request.path }}?{{ evidence_view_params }}&amp;view=table" class="{% if view_mode == 'table' %}active{% endif %}" aria-pressed="{% if view_mode == 'table' %}true{% else %}false{% endif %}"><i class="bi bi-list-ul" aria-hidden="true"></i> Listado</a>
+        </div>
+    </div>
+    {% if view_mode == 'kanban' %}
+    <div class="evidence-board">
+        {% for column in evidence_columns %}
+        <section class="evidence-column evidence-column-{{ column.key }}" aria-labelledby="evidence-heading-{{ column.key }}" data-evidence-column="{{ column.key }}">
+            <header><h2 id="evidence-heading-{{ column.key }}"><span aria-hidden="true"></span>{{ column.label }}</h2><span class="evidence-column-count">{{ column.count }}</span></header>
+            <div class="evidence-column-scroll">
+                <div class="evidence-column-items">
+                    {% for e in column.page %}
+                    <article class="evidence-card" data-evidence-id="{{ e.pk }}">
+                        <span class="evidence-file-icon">{% include 'activities/_evidence_file_icon.html' %}</span>
+                        <div class="evidence-card-content">
+                            <h3><a href="{% url 'activities:evidence_file' e.pk %}" target="_blank" rel="noopener" data-no-modal title="Abrir archivo: {{ e.name }}">{{ e.name }}</a></h3>
+                            {% if e.metadata %}<p class="evidence-description" title="{{ e.metadata }}">{{ e.metadata }}</p>{% endif %}
+                            <p><i class="bi bi-clipboard" aria-hidden="true"></i><span>Actividad #{{ e.activity_id }} · {{ e.activity.application }}</span></p>
+                            <p><i class="bi bi-person" aria-hidden="true"></i><span>{{ e.functionary.full_name }} · {{ e.functionary.position }}</span></p>
+                            <p><i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:'d M Y, H:i' }}</time></p>
+                        </div>
+                        <div class="evidence-card-actions">{% include 'activities/_evidence_action.html' %}</div>
+                    </article>
+                    {% empty %}<p class="evidence-empty">{% if column.key == 'pending' %}No hay evidencias pendientes de revisión.{% else %}No hay evidencias aprobadas.{% endif %}</p>{% endfor %}
+                </div>
+                <div class="evidence-column-pagination">
+                    {% if column.previous_query %}<a href="{{ request.path }}?{{ column.previous_query }}" class="evidence-previous">Página anterior</a>{% endif %}
+                    {% if column.next_query %}<a href="{{ request.path }}?{{ column.next_query }}" data-evidence-load-more="{{ column.key }}">Cargar más <i class="bi bi-chevron-down" aria-hidden="true"></i><span class="visually-hidden">: {{ column.label }}</span></a>{% endif %}
+                </div>
+                <p class="evidence-load-status visually-hidden" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+    {% if history_count %}<p class="evidence-history"><a href="{{ request.path }}?{{ evidence_view_params }}&amp;view=table&amp;state=">Ver historial de evidencias rechazadas o reemplazadas ({{ history_count }})</a></p>{% endif %}
+    {% else %}
+    <form method="get" class="evidence-state-form">
+        <input type="hidden" name="view" value="table"><input type="hidden" name="q" value="{{ search_query }}"><input type="hidden" name="orden_fecha" value="{{ date_order }}"><input type="hidden" name="orden_nombre" value="{{ name_order }}">
+        <label for="evidence-state">Estado</label><select id="evidence-state" name="state"><option value="">Todos</option><option value="PENDING" {% if selected_state == 'PENDING' %}selected{% endif %}>Pendientes de revisión</option><option value="APPROVED" {% if selected_state == 'APPROVED' %}selected{% endif %}>Aprobadas</option></select><button type="submit">Aplicar</button>
+    </form>
+    <div class="evidence-table-wrapper" tabindex="0" role="region" aria-label="Listado de evidencias">
+        <table class="table evidence-table">
+            <thead><tr><th>Evidencia</th><th>Actividad vinculada</th><th>Subida por</th><th>Fecha de subida</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>{% for e in evidences %}<tr>
+                <td><a class="evidence-name" href="{% url 'activities:evidence_file' e.pk %}" target="_blank" rel="noopener" data-no-modal>{{ e.name }}</a>{% if e.metadata %}<small>{{ e.metadata }}</small>{% endif %}</td>
+                <td>{{ e.activity.application }}<small>Actividad #{{ e.activity_id }} · {{ e.activity.functionary.full_name }}</small></td>
+                <td>{{ e.functionary.full_name }}<small>{{ e.functionary.position }}</small></td>
+                <td><time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:'d M Y, H:i' }}</time></td>
+                <td>{% include 'activities/_evidence_status.html' %}</td>
+                <td>{% if e.is_latest and e.validity_state == 'PENDING' %}{% include 'activities/_evidence_action.html' %}{% endif %}</td>
+            </tr>{% empty %}<tr><td colspan="6" class="evidence-empty">No hay evidencias para los filtros seleccionados.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% include '_pagination.html' %}
     {% endif %}
 </div>
-<div class="d-flex gap-2 mb-3">
-    <form method="get" class="d-flex gap-2 flex-grow-1 align-items-end">
-        <div class="flex-grow-1">
-            <label class="form-label small fw-semibold" for="evidence-search">Buscar evidencias</label>
-            <input id="evidence-search" class="form-control" type="search" name="q" value="{{ search_query }}" placeholder="Evidencia, actividad o funcionario">
-        </div>
-        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
-    </form>
-    <a class="btn btn-outline-success text-nowrap" href="{{ request.path }}?{{ query_params }}{% if query_params %}&{% endif %}export=xlsx"><i class="bi bi-file-earmark-excel"></i> Exportar a Excel</a>
-</div>
-{% include "_list_sort_controls.html" %}
-<table class="table table-striped">
-    <thead>
-        <tr><th>Evidencia</th><th>Actividad vinculada</th><th>Subida por</th><th>Estado</th><th>Acciones</th></tr>
-    </thead>
-    <tbody>
-        {% for e in evidences %}
-        <tr>
-            <td>
-                <span class="fw-semibold">{{ e.name }}</span>
-                {% if e.metadata %}<br><small class="text-muted">{{ e.metadata }}</small>{% endif %}
-            </td>
-            <td>
-                <span class="fw-semibold">{{ e.activity.application }}</span>
-                <br><small class="text-muted">Actividad #{{ e.activity_id }} · {{ e.activity.functionary.full_name }}</small>
-            </td>
-            <td>{{ e.functionary }}</td>
-            <td>
-                {% if e.is_latest %}
-                    {% if e.validity_state == 'APPROVED' %}<span class="badge text-bg-success">Aprobada · actividad validada</span>
-                    {% elif e.validity_state == 'REJECTED' %}<span class="badge text-bg-danger">Rechazada · actividad en pausa</span>
-                    {% else %}<span class="badge text-bg-warning">Pendiente de revisión</span>{% endif %}
-                {% else %}
-                    <span class="badge text-bg-secondary">Reemplazada</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if e.validity_state == 'PENDING' and e.is_latest %}
-                {% if user.is_staff or user.is_superuser or user.functionary.is_verifier %}
-                    {% if user.is_staff or user.is_superuser or user.functionary.is_admin or user.functionary != e.functionary %}
-                {% if user|can_visit:'activities:evidence_validate' %}<a href="{% url 'activities:evidence_validate' e.pk %}" class="btn btn-sm btn-evidence-validate px-3" aria-label="Validar evidencia" title="Validar evidencia">
-                    <i class="bi bi-patch-check me-1" aria-hidden="true"></i>Validar
-                </a>{% endif %}
-                    {% else %}
-                <span class="small text-muted">No puedes validar tu propia evidencia</span>
-                    {% endif %}
-                {% endif %}
-                {% endif %}
-            </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-4">{% include "_list_empty_state.html" with empty_message="No hay evidencias registradas." %}</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% include "_pagination.html" %}
 {% endblock %}
+{% block extra_scripts %}<script>{% include 'activities/_evidence_workspace.js.html' %}</script>{% endblock %}

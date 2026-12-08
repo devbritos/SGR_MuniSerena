@@ -1,0 +1,199 @@
+<style>
+.dashboard-help-btn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;margin-left:8px;padding:6px 13px;border-radius:999px;border:1px solid rgba(176,0,24,.28);background:rgba(255,255,255,.92);color:#9f1222;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .18s ease}
+.dashboard-help-btn:hover{background:#9f1222;color:#fff;border-color:#9f1222;box-shadow:0 4px 12px rgba(159,18,34,.2)}
+.tour-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.52);z-index:1040;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.tour-backdrop.is-active{opacity:1;pointer-events:auto}
+.tour-highlight{position:relative!important;z-index:1045!important;border-radius:12px;box-shadow:0 0 0 4px #b00018,0 0 0 8px rgba(255,255,255,.85),0 16px 36px rgba(15,23,42,.28)!important;transition:box-shadow .25s ease}
+.tour-popover{position:fixed;z-index:1050;width:min(380px,calc(100vw - 24px));background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:16px 18px;box-shadow:0 18px 42px rgba(15,23,42,.26);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s ease,transform .2s ease,top .25s ease,left .25s ease}
+.tour-popover.is-active{opacity:1;transform:translateY(0);pointer-events:auto}
+.tour-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tour-role-badge{font-size:11px;font-weight:600;color:#9f1222;background:#fdf1f2;border:1px solid #f5cfd3;padding:2px 9px;border-radius:999px}
+.tour-step-count{font-size:11px;color:#64748b;font-weight:600}
+.tour-popover h3{font-size:15px;font-weight:700;color:#16243c;margin:0 0 6px}
+.tour-popover p{font-size:13px;line-height:1.45;color:#475569;margin:0 0 14px}
+.tour-popover-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-btn{font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid #d5dce6;background:#fff;color:#334155;cursor:pointer;transition:all .15s ease}
+.tour-btn:hover:not(:disabled){background:#f1f5f9}
+.tour-btn:disabled{opacity:.45;cursor:not-allowed}
+.tour-btn-primary{background:#9f1222;border-color:#9f1222;color:#fff}
+.tour-btn-primary:hover{background:#820d1b}
+.tour-btn-close{border:0;background:transparent;color:#64748b;font-size:12px;padding:4px 6px;cursor:pointer}
+.tour-btn-close:hover{color:#16243c}
+</style>
+
+<div id="dashboard-tour-backdrop" class="tour-backdrop" aria-hidden="true"></div>
+<div id="dashboard-tour-popover" class="tour-popover" role="dialog" aria-modal="true" aria-labelledby="tour-popover-title" aria-hidden="true">
+    <div class="tour-popover-head">
+        <span class="tour-role-badge" id="tour-role-badge"></span>
+        <span class="tour-step-count" id="tour-step-count"></span>
+    </div>
+    <h3 id="tour-popover-title"></h3>
+    <p id="tour-popover-body"></p>
+    <div class="tour-popover-actions">
+        <button type="button" class="tour-btn-close" id="tour-close-btn">Cerrar guía</button>
+        <div class="d-flex gap-2">
+            <button type="button" class="tour-btn" id="tour-prev-btn">Anterior</button>
+            <button type="button" class="tour-btn tour-btn-primary" id="tour-next-btn">Siguiente</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const startBtn = document.getElementById('dashboard-help-btn');
+    if (!startBtn) return;
+
+    const backdrop = document.getElementById('dashboard-tour-backdrop');
+    const popover = document.getElementById('dashboard-tour-popover');
+    const roleBadge = document.getElementById('tour-role-badge');
+    const stepCount = document.getElementById('tour-step-count');
+    const titleEl = document.getElementById('tour-popover-title');
+    const bodyEl = document.getElementById('tour-popover-body');
+    const prevBtn = document.getElementById('tour-prev-btn');
+    const nextBtn = document.getElementById('tour-next-btn');
+    const closeBtn = document.getElementById('tour-close-btn');
+
+    const roleInfo = {
+        isAdmin: {% if user.is_superuser or user.is_staff or user.functionary.is_admin %}true{% else %}false{% endif %},
+        isDelegate: {% if user.functionary.is_delegate %}true{% else %}false{% endif %},
+        hasFunctionary: {% if user.functionary %}true{% else %}false{% endif %},
+        roleLabel: "{% if user.is_superuser or user.functionary.is_admin %}Administrador{% elif user.functionary.is_delegate %}Delegado / Jefatura{% elif user.is_staff %}Equipo de gestión{% elif user.functionary and user.functionary.position %}{{ user.functionary.position.name|escapejs }}{% elif user.functionary %}Funcionario{% else %}Usuario{% endif %}"
+    };
+
+    const candidateSteps = [
+        {
+            selector: '.dashboard-welcome',
+            title: 'Tu espacio de trabajo',
+            body: roleInfo.isAdmin
+                ? 'Aquí ves el resumen general de tu gestión y el acceso directo al Semáforo por delegación.'
+                : (roleInfo.isDelegate
+                    ? 'Desde aquí accedes a tu delegación y puedes revisar el avance general en el Semáforo por delegación.'
+                    : 'Este es tu panel principal. Muestra la fecha actual, tu delegación asignada y accesos según tu cargo.')
+        },
+        {
+            selector: '.dashboard-operational',
+            title: 'Resumen operativo',
+            body: roleInfo.isAdmin || roleInfo.isDelegate
+                ? 'Tarjetas con indicadores clave bajo tu supervisión. Haz clic en cualquiera para ir directamente a ese módulo.'
+                : 'Indicadores rápidos de tu carga de trabajo actual. Al hacer clic en una tarjeta irás al listado correspondiente.'
+        },
+        {
+            selector: '.dashboard-actions',
+            title: 'Acciones rápidas',
+            body: 'Atajos directos habilitados para tu cargo para registrar actividades, compromisos, atenciones o evidencias sin navegar por todo el menú.'
+        },
+        {
+            selector: '.dashboard-priority',
+            title: 'Pendientes que requieren atención',
+            body: 'Muestra hasta 6 compromisos vencidos, por vencer en 7 días o actividades pendientes de validar dentro de tu alcance.'
+        },
+        {
+            selector: '.dashboard-upcoming',
+            title: 'Agenda y próximos eventos',
+            body: 'Reuniones programadas y eventos próximos visibles para tu perfil. Haz clic en cualquiera para ver su detalle.'
+        },
+        {
+            selector: '.dashboard-secondary',
+            title: 'Indicadores de tu mes',
+            body: 'Conteo rápido de tus compromisos abiertos, actividades y atenciones registradas durante el mes actual.'
+        },
+        {
+            selector: '[aria-label="Datos generales del sistema"]',
+            title: 'Datos generales del sistema',
+            body: 'Totales institucionales de funcionarios activos, delegaciones activas y compromisos abiertos con enlaces de gestión.'
+        },
+        {
+            selector: '.dashboard-section',
+            title: roleInfo.hasFunctionary ? 'Mi avance y seguimiento' : 'Actividad y atenciones recientes',
+            body: roleInfo.hasFunctionary
+                ? 'Detalle de tus metas ponderadas, semáforo de cumplimiento, compromisos y actividades recientes.'
+                : 'Tablas con los últimos registros ingresados al sistema para monitoreo y revisión rápida.'
+        }
+    ];
+
+    let activeSteps = [];
+    let currentIndex = 0;
+    let currentEl = null;
+
+    function clearHighlight() {
+        if (currentEl) {
+            currentEl.classList.remove('tour-highlight');
+            currentEl = null;
+        }
+    }
+
+    function positionPopover(target) {
+        const rect = target.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+        const margin = 14;
+        let top = rect.bottom + margin;
+        if (top + popRect.height > window.innerHeight - 12) {
+            top = Math.max(12, rect.top - popRect.height - margin);
+        }
+        let left = rect.left;
+        if (left + popRect.width > window.innerWidth - 12) {
+            left = Math.max(12, window.innerWidth - popRect.width - 12);
+        }
+        popover.style.top = `${top}px`;
+        popover.style.left = `${left}px`;
+    }
+
+    function showStep(index) {
+        clearHighlight();
+        currentIndex = index;
+        const step = activeSteps[currentIndex];
+        currentEl = step.el;
+        currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        currentEl.classList.add('tour-highlight');
+
+        roleBadge.textContent = `Guía · ${roleInfo.roleLabel}`;
+        stepCount.textContent = `Paso ${currentIndex + 1} de ${activeSteps.length}`;
+        titleEl.textContent = step.title;
+        bodyEl.textContent = step.body;
+
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.textContent = currentIndex === activeSteps.length - 1 ? 'Finalizar' : 'Siguiente';
+
+        popover.classList.add('is-active');
+        popover.setAttribute('aria-hidden', 'false');
+        setTimeout(() => positionPopover(currentEl), 220);
+    }
+
+    function closeTour() {
+        clearHighlight();
+        backdrop.classList.remove('is-active');
+        popover.classList.remove('is-active');
+        popover.setAttribute('aria-hidden', 'true');
+    }
+
+    startBtn.addEventListener('click', () => {
+        activeSteps = candidateSteps
+            .map(step => ({ ...step, el: document.querySelector(step.selector) }))
+            .filter(step => step.el && step.el.offsetParent !== null);
+        if (!activeSteps.length) return;
+        backdrop.classList.add('is-active');
+        showStep(0);
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentIndex > 0) showStep(currentIndex - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentIndex < activeSteps.length - 1) showStep(currentIndex + 1);
+        else closeTour();
+    });
+
+    closeBtn.addEventListener('click', closeTour);
+    backdrop.addEventListener('click', closeTour);
+    document.addEventListener('keydown', (e) => {
+        if (!popover.classList.contains('is-active')) return;
+        if (e.key === 'Escape') closeTour();
+        if (e.key === 'ArrowRight' && currentIndex < activeSteps.length - 1) showStep(currentIndex + 1);
+        if (e.key === 'ArrowLeft' && currentIndex > 0) showStep(currentIndex - 1);
+    });
+    window.addEventListener('resize', () => {
+        if (currentEl && popover.classList.contains('is-active')) positionPopover(currentEl);
+    });
+})();
+</script>

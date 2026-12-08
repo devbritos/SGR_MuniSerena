@@ -1,0 +1,9 @@
+{{ navigation_index|json_script:'navigation-index' }}
+<dialog id="navigationSearch" class="navigation-search" aria-labelledby="navigationSearchTitle">
+    <div class="search-heading"><h2 id="navigationSearchTitle">Buscar en el sistema</h2><button type="button" data-search-close aria-label="Cerrar buscador" title="Cerrar (Escape)"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+    <label class="visually-hidden" for="navigationSearchInput">Buscar módulos o acciones</label>
+    <input id="navigationSearchInput" type="search" placeholder="Buscar módulos o acciones…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="navigationSearchResults" aria-autocomplete="list">
+    <p class="search-status" id="navigationSearchStatus" role="status" aria-live="polite"></p>
+    <ul id="navigationSearchResults" role="listbox" aria-label="Resultados de navegación"></ul>
+    <p class="search-help"><span>↑ ↓ Seleccionar</span><span>Enter Abrir</span><span>Esc Cerrar</span></p>
+</dialog>

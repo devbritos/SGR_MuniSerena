@@ -231,6 +231,7 @@ class Functionary(BaseModel):
             and self.position
             and self.position.default_role
             and self.position.default_role.is_active
+            and self.position.default_role.deleted_at is None
         ):
             FunctionaryRole.objects.get_or_create(
                 functionary=self, role=self.position.default_role

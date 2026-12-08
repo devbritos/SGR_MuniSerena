@@ -327,6 +327,9 @@ class DashboardTests(TestCase):
         self.assertContains(response, reverse('personal:delegation_list'))
 
     def test_delegation_dashboard_averages_and_links_to_scoped_detail(self):
+        # Keep the expected traffic-light color independent of the day of month.
+        self.period.start_date = timezone.localdate() - timedelta(days=20)
+        self.period.save(update_fields=['start_date'])
         second_functionary = Functionary.objects.create(
             delegation=self.delegation,
             position=self.position,
@@ -479,7 +482,7 @@ class DashboardTests(TestCase):
             larger_delegation,
         )
         self.assertEqual(first_page.context['page_obj'].paginator.count, 2)
-        self.assertEqual(first_page.context['page_size_options'], (1, 3))
+        self.assertEqual(first_page.context['page_size_options'], (1, 3, 10, 20, 50))
 
         second_page = self.client.get(
             reverse('delegation_dashboard'),

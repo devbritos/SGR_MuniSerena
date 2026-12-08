@@ -1,0 +1,47 @@
+(() => {
+    const root = document.querySelector('.evidence-workspace');
+    if (!root || root.dataset.initialized) return;
+    root.dataset.initialized = 'true';
+    // Links also work without JavaScript, showing the requested column page.
+    root.addEventListener('click', async event => {
+        const link = event.target.closest('[data-evidence-load-more]');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (link.getAttribute('aria-disabled') === 'true') return;
+        const column = link.closest('[data-evidence-column]');
+        const status = column.querySelector('.evidence-load-status');
+        link.setAttribute('aria-disabled', 'true');
+        column.setAttribute('aria-busy', 'true');
+        status.classList.add('visually-hidden');
+        status.textContent = 'Cargando evidencias…';
+        try {
+            const response = await fetch(link.href, {credentials: 'same-origin'});
+            if (!response.ok || response.redirected) throw new Error('No se pudo cargar la página');
+            const documentNext = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const next = documentNext.querySelector(`[data-evidence-column="${column.dataset.evidenceColumn}"]`);
+            if (!next) throw new Error('No se encontró la columna');
+            const items = column.querySelector('.evidence-column-items');
+            const existing = new Set(Array.from(items.querySelectorAll('[data-evidence-id]'), item => item.dataset.evidenceId));
+            const additions = Array.from(next.querySelectorAll('[data-evidence-id]')).filter(item => !existing.has(item.dataset.evidenceId));
+            additions.forEach(item => items.append(document.importNode(item, true)));
+            const nextLink = next.querySelector('[data-evidence-load-more]');
+            if (nextLink) link.href = nextLink.href;
+            else link.remove();
+            status.textContent = `${additions.length} evidencias cargadas.`;
+            const firstName = additions[0] && items.querySelector(`[data-evidence-id="${additions[0].dataset.evidenceId}"] h3 a`);
+            if (firstName) firstName.focus({preventScroll: false});
+        } catch (error) {
+            status.classList.remove('visually-hidden');
+            status.textContent = 'No se pudieron cargar las evidencias. Vuelve a intentar con Cargar más.';
+        } finally {
+            link.removeAttribute('aria-disabled');
+            column.removeAttribute('aria-busy');
+        }
+    });
+    // role=button links support both Enter and Space while retaining GET navigation.
+    root.querySelectorAll('.evidence-order-button').forEach(button => {
+        button.addEventListener('keydown', event => {
+            if (event.key === ' ') { event.preventDefault(); button.click(); }
+        });
+    });
+})();

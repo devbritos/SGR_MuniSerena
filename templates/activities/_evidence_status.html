@@ -1,0 +1,4 @@
+{% if not e.is_latest %}<span class="evidence-status evidence-status-history">Reemplazada</span>
+{% elif e.validity_state == 'APPROVED' %}<span class="evidence-status evidence-status-approved"{% if e.activity.state_validity == 'VALIDATED' %} title="Actividad validada"{% endif %}><i class="bi bi-check-lg" aria-hidden="true"></i> Aprobada{% if e.activity.state_validity == 'VALIDATED' %}<span class="visually-hidden"> · actividad validada</span>{% endif %}</span>
+{% elif e.validity_state == 'REJECTED' %}<span class="evidence-status evidence-status-rejected">Rechazada · actividad en pausa</span>
+{% else %}<span class="evidence-status evidence-status-pending">Pendiente de revisión</span>{% endif %}

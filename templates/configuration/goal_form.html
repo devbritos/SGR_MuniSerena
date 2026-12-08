@@ -1,22 +1,40 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
 {% block title %}{% if object %}Editar{% else %}Nueva{% endif %} meta · SGR{% endblock %}
+{% block extra_head %}<style>{% include 'configuration/_goal_form.css.html' %}</style>{% endblock %}
 {% block content %}
-<main class="container py-3" style="max-width:1000px">
+<main class="container py-3 goal-form-page" style="max-width:1000px">
     {% include 'configuration/_setup_nav.html' %}
-    <header class="mb-4"><h1 class="h3">{% if object %}Editar meta{% else %}Nueva meta por cargo{% endif %}</h1><p class="text-muted mb-0">Define un objetivo y su peso en la evaluación. Las cantidades logradas se obtienen del origen del indicador.</p></header>
+    <header class="mb-4"><h1 class="h3">{% if object %}Editar meta{% else %}Nueva meta por cargo{% endif %}</h1><p class="text-muted mb-0">Elige los cargos, define qué deben lograr y asigna cuánto pesa esta meta dentro del 100% de cada cargo.</p></header>
     <form method="post" class="card p-3 p-md-4" data-goal-setup data-prevent-double-submit>
         {% csrf_token %}
         {% if form.errors %}<div class="alert alert-danger" role="alert"><strong>No se guardó la meta.</strong>{{ form.non_field_errors }}{% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}</div>{% endif %}
-        <section class="mb-4"><h2 class="h5 mb-3">1. Período y cargos responsables</h2>{{ form.period|as_crispy_field }}
+        <section class="mb-4"><h2 class="h5 mb-3">1. Elige el período y los cargos</h2>{{ form.period|as_crispy_field }}
+            <div class="goal-distribution-guide mb-3"><strong>Cada cargo tiene su propio 100%.</strong><p class="small mb-0">Se reparte entre sus metas de este período. Por ejemplo: atenciones 50% + compromisos 30% + visitas 20% = 100%.</p></div>
             <label for="goal-position-search" class="form-label small">Encontrar un cargo</label><input id="goal-position-search" class="form-control mb-3" type="search" placeholder="Escribe parte del nombre del cargo" data-position-search>
-            <div class="border rounded p-3" style="max-height:280px;overflow:auto" data-position-options>{{ form.positions|as_crispy_field }}</div><p class="small text-muted mt-2" data-position-count role="status"></p>
-            <p class="small text-muted mb-0">Si seleccionas varios cargos, compartirán esta meta. Editarla después actualizará sus cargos vinculados.</p>
+            <div id="goal-position-options" class="goal-position-options border rounded p-3" data-position-options>{{ form.positions|as_crispy_field }}</div>
+            <p class="small text-muted mt-2" data-position-empty hidden>No se encontraron otros cargos con ese nombre. Los cargos seleccionados siguen visibles.</p>
+            <button type="button" class="btn btn-link btn-sm px-0 mt-1" data-position-more aria-controls="goal-position-options" aria-expanded="false" hidden>Ver todos los cargos</button>
+            <p class="small mt-2" data-position-count role="status"></p>
+            <p class="small mb-2"><strong>El mismo porcentaje se aplica a cada cargo elegido.</strong> Por ejemplo: con 20%, cada cargo destina 20% de su propio total a esta meta.</p>
+            <details class="small text-muted"><summary>¿Cómo funcionan las metas compartidas?</summary><p class="mt-2 mb-0">Los cargos comparten el objetivo y el porcentaje; este no se divide entre ellos. Para usar porcentajes distintos, crea metas por separado. Editar una meta compartida actualiza todos sus cargos vinculados.</p></details>
         </section>
         <section class="border-top pt-4 mb-4"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h2 class="h5 mb-0">2. Qué se evalúa y cuánto se espera</h2><a class="small" href="{% url 'configuration:measuring_create' %}{% if form.period.value %}?period={{ form.period.value|urlencode }}{% endif %}">Crear indicador</a></div>{{ form.measuring|as_crispy_field }}<p class="small text-muted" data-source-explanation></p><div class="row"><div class="col-md-7">{{ form.target_value|as_crispy_field }}</div><div class="col-md-5">{{ form.unity|as_crispy_field }}</div></div></section>
-        <section class="border-top pt-4 mb-4"><h2 class="h5 mb-3">3. Cuánto aporta al semáforo</h2><div class="row"><div class="col-md-6">{{ form.weight|as_crispy_field }}</div><div class="col-md-6 align-self-center"><p class="small text-muted mb-0">Las metas activas del cargo y período deben completar el 100%. La ponderación define su aporte; no son puntos fijos por cada atención o compromiso.</p></div></div>{{ form.validity|as_crispy_field }}</section>
+        <section class="border-top pt-4 mb-4"><h2 class="h5 mb-3">3. Cuánto aporta al semáforo</h2>
+            <p class="small text-muted">Este porcentaje es la importancia de la meta en la evaluación. El valor objetivo del paso 2 indica lo que se espera lograr.</p>
+            <div class="goal-weight-entry border rounded p-3 mb-3">
+                <p class="small fw-semibold" data-weight-scope></p>
+                {{ form.weight|as_crispy_field }}
+                <button type="button" class="btn btn-outline-primary btn-sm" data-use-available disabled>Usar el máximo disponible</button>
+                <p class="small text-muted mt-2 mb-0" data-weight-limit></p>
+            </div>
+            {{ form.validity|as_crispy_field }}
+            <h3 class="h6 mt-3">Así quedará la distribución por cargo</h3>
+            {{ form.weight_allocation_data|json_script:"goal-weight-data" }}
+            <div data-weight-allocation data-editing="{% if object %}1{% else %}0{% endif %}" aria-live="polite" aria-atomic="true"></div>
+            <noscript><p class="small text-muted">Consulta las metas y porcentajes asignados en <a href="{% url 'configuration:goal_list' %}">Metas por cargo y período</a>.</p></noscript>
+        </section>
         <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3"><a class="btn btn-outline-secondary" href="{% url 'configuration:goal_list' %}{% if form.period.value %}?period={{ form.period.value|urlencode }}{% endif %}">Cancelar</a><button type="submit" class="btn btn-primary">{% if object %}Guardar cambios{% else %}Crear meta{% endif %}</button></div>
     </form>
 </main>
 {% endblock %}
-{% block extra_scripts %}<script>{% include 'configuration/_goal_setup.js.html' %}</script>{% endblock %}

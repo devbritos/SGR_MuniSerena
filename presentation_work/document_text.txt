@@ -1,0 +1,750 @@
+P2: Asignatura: Ingeniería de Software (TI2043)Sección: P2C2Nombre del docente: Francisco Gabriel Caiceo LeónNombre de los integrantes del grupo: Alan Rodriguez, Lukas VillagraFecha de entrega: 21 de octubre de 2026Asignatura: Ingeniería de Software (TI2043)Sección: P2C2Nombre del docente: Francisco Gabriel Caiceo LeónNombre de los integrantes del grupo: Alan Rodriguez, Lukas VillagraFecha de entrega: 21 de octubre de 2026Informe Etapa 2: Planificación y diseño de producto softwareSistema SGR – Seguimiento de Gestión por ResultadosInforme Etapa 2: Planificación y diseño de producto softwareSistema SGR – Seguimiento de Gestión por Resultados
+P6: Contenido
+P7: I.Introducción4
+P8: II.Objetivo4
+P9: III.Desarrollo4
+P10: 1. Contexto y alcance del proyecto4
+P11: 1.1 Situación actual4
+P12: 1.2 Problema a resolver5
+P13: 1.3 Alcance propuesto5
+P14: 1.4 Actores del sistema5
+P15: 2. Actividad 1: Técnicas para la toma de requerimientos5
+P16: 2.1 Técnicas utilizadas y justificación5
+P17: 2.2 Resultados del análisis documental6
+P18: 2.3 Instrumentos de levantamiento6
+P19: 2.3.1 Guion de entrevista (Delegado o coordinador)6
+P20: 2.3.2 Cuestionario para funcionarios7
+P21: 2.3.3 Plantilla de tabulación y análisis7
+P22: 2.4 Requerimientos funcionales7
+P23: 2.5 Requerimientos no funcionales8
+P24: 2.6 Épicas9
+P25: 2.7 Estimación del esfuerzo: puntos de dificultad9
+P26: 2.8 Historias de usuario, tareas y esfuerzo10
+P27: 2.9 Resumen de esfuerzo por épica13
+P28: 2.10 Diagrama de requerimientos13
+P29: 3. Actividad 2: Selección y justificación de la metodología15
+P30: 3.1 Metodologías analizadas15
+P31: 3.2 Metodología seleccionada y justificación15
+P32: 3.3 Roles, eventos y artefactos de Scrum15
+P33: 3.4 Planificación del desarrollo16
+P34: 3.5 Recursos17
+P35: 3.5.1 Software y hardware17
+P36: 3.5.2 Recursos humanos17
+P37: 4. Actividad 3: Desarrollo de los diagramas en UML17
+P38: 4.1 Diagrama de casos de uso de alto nivel17
+P39: 4.2 Diagramas de casos de uso de detalle y cuadros descriptivos19
+P40: 4.2.1 G1 Autenticarse19
+P41: 4.2.2 G2 Registrar actividades20
+P42: 4.2.3 G3 Gestionar tubo de trabajo22
+P43: 4.2.4 G4 y G5 Medición del cumplimiento24
+P44: 4.2.5 G6 y G7 Verificación e informes26
+P45: 4.2.6 G8 y G9 Administración27
+P46: 4.3 Diagrama de clases30
+P47: 4.4 Diagrama de componentes33
+P48: 4.5 Diagrama de despliegue35
+P49: 4.6 Wireframes y trazabilidad36
+P50: IV.Conclusiones38
+P51: V.Glosario38
+P52: VI.Referencias bibliográficas39
+P55: Introducción
+P56: El presente informe corresponde a la Etapa 2 del proyecto de desarrollo del sistema SGR (Seguimiento de Gestión por Resultados) para la Delegación Rural de la Ilustre Municipalidad de La Serena. Actualmente, la gestión de la delegación se mide mediante la Matriz SGR, un conjunto de planillas de Google que registra actividades, compromisos con los vecinos y avance de cada funcionario. Esta herramienta ha sido útil, pero depende de la edición manual de hojas de cálculo, lo que limita el control de acceso, la trazabilidad de los cambios y la automatización de los cálculos.
+P57: El informe se organiza según las tres actividades solicitadas en la evaluación. La primera presenta la toma de requerimientos: técnicas e instrumentos, requerimientos funcionales y no funcionales, épicas, historias de usuario con sus tareas y su esfuerzo medido en puntos de dificultad (puntos de historia). La segunda analiza y selecciona la metodología de desarrollo, planifica los sprints y detalla los recursos necesarios. La tercera desarrolla el diseño en UML: casos de uso con sus cuadros descriptivos, diagrama de clases, diagrama de componentes y diagrama de despliegue, además de wireframes vinculados a los requerimientos.
+P58: Todos los artefactos mantienen trazabilidad entre sí: cada requerimiento se asocia a una épica, a una o más historias de usuario, a casos de uso y, en el caso de las pantallas principales, a un wireframe. Esta versión incorpora los diagramas de casos de uso y de componentes corregidos, el diagrama de clases derivado del modelo entidad-relación y el diagrama de despliegue del sistema.
+P59: Objetivo
+P60: Objetivo general. Planificar y diseñar el sistema web SGR, que reemplace la Matriz SGR basada en planillas, mediante la aplicación de técnicas de ingeniería de requerimientos, una metodología de desarrollo justificada y modelos UML coherentes entre sí.
+P61: Objetivos específicos.
+P62: Identificar y documentar los requerimientos funcionales y no funcionales, agrupándolos en épicas e historias de usuario con tareas y puntos de dificultad.
+P63: Seleccionar y justificar una metodología de desarrollo, planificando sprints, fases, actividades y recursos del proyecto.
+P64: Modelar el sistema mediante diagramas UML de casos de uso, clases, componentes y despliegue, y wireframes de las pantallas principales.
+P65: Asegurar la trazabilidad entre requerimientos, épicas, historias de usuario, casos de uso y wireframes.
+P66: Desarrollo
+P67: 1. Contexto y alcance del proyecto
+P68: 1.1 Situación actual
+P69: La Delegación Rural de la Ilustre Municipalidad de La Serena operaba, según el caso entregado, con delegaciones que funcionaban de manera independiente, sin relación interna entre ellas. No existían registros de las solicitudes realizadas ni una herramienta de medición, y cada funcionario realizaba las tareas según su propio criterio. Para ordenar la gestión se creó la Matriz SGR, que permite registrar actividades por funcionario, llevar los compromisos con los vecinos, manejar plazos y obtener un resumen de la gestión, con una estructura de medición similar a la de una sucursal bancaria (I. Municipalidad de La Serena, 2026).
+P70: 1.2 Problema a resolver
+P71: La matriz actual cumple su función, pero depende de hojas de cálculo editables manualmente. Por ello se propone un sistema web que conserve la lógica de medición ya validada (ponderadores, metas trimestrales, semáforo, tubo de trabajo y verificadores) y mejore el control de acceso, la trazabilidad, el cálculo automático y la generación de informes.
+P72: 1.3 Alcance propuesto
+P73: Incluye: registro de actividades y atenciones, evidencias con código, tubo de trabajo, cálculo de cumplimiento, semáforo, resumen de delegación, informes y administración de usuarios y parámetros.
+P74: No incluye (propuesto): integración con otros sistemas municipales y aplicación móvil nativa; el acceso desde el celular se resuelve con una aplicación web responsive.
+P75: 1.4 Actores del sistema
+P76: Tabla 1. Actores del sistema SGR
+P78: 2. Actividad 1: Técnicas para la toma de requerimientos
+P79: 2.1 Técnicas utilizadas y justificación
+P80: Tabla 2. Técnicas de levantamiento de requerimientos
+P82: 2.2 Resultados del análisis documental
+P83: Estructura de la matriz: pestaña de delegación, pestaña del tubo de trabajo (agenda colectiva), una pestaña personal por cargo, una pestaña de semáforo con seguimiento al día y una pestaña de resumen de gestión.
+P84: Registro de actividades: cada actividad se registra con fecha, actividad, contacto, ítem a medir, imagen verificadora y punto validado.
+P85: Medición: cada ítem tiene ponderador, meta del trimestre, avance actual, porcentaje de cumplimiento y cumplimiento ponderado. Se exige un cumplimiento mínimo del 80 %.
+P86: Período: la medición es trimestral (en las capturas, del 01/07/2026 al 30/09/2026, 91 días), con un porcentaje diario esperado.
+P87: Área social: puede presentar hasta tres atenciones del mismo usuario, con servicios predefinidos, y registra RUT y teléfono.
+P88: Tubo de trabajo: los compromisos pasan por los estados Ingresado, Pendiente, En proceso y Realizado, con fecha de compromiso, responsable, territorio y área de apoyo.
+P89: Verificadores: al ingresar la fecha se crea un código que permite nombrar la fotografía de respaldo y generar el punto de logro; también se verifica mediante llamados.
+P90: Beneficios declarados: monitoreo en línea, trabajo simultáneo, mejoras constantes, transversalidad (ver la agenda de un funcionario ausente) y fuente para informes.
+P91: Limitaciones inferidas del análisis (a validar con el cliente):
+P92: Las fórmulas y datos de la planilla pueden ser modificados por cualquier usuario con permiso de edición, sin una auditoría formal de cambios.
+P93: El nombre de las fotografías depende de un código que se asigna manualmente.
+P94: El control de acceso es limitado: se usan permisos de la planilla en lugar de roles de aplicación.
+P95: No hay alertas automáticas de compromisos vencidos ni notificaciones.
+P96: Al crecer el volumen de registros, el uso de planillas se vuelve más lento y difícil de mantener.
+P97: 2.3 Instrumentos de levantamiento
+P98: 2.3.1 Guion de entrevista (Delegado o coordinador)
+P99: 1. ¿Cómo se organiza hoy el trabajo de la delegación y qué funcionarios son medidos?
+P100: 2. ¿Qué información necesita ver a diario para tomar decisiones?
+P101: 3. ¿Qué problemas ha tenido con la matriz actual (errores, lentitud, pérdida de datos)?
+P102: 4. ¿Cómo se definen los ponderadores y las metas trimestrales y cada cuánto cambian?
+P103: 5. ¿Cómo se verifican las actividades (fotos, llamados) y quién las valida?
+P104: 6. ¿Cómo funciona el tubo de trabajo y qué ocurre cuando un compromiso no se cumple a tiempo?
+P105: 7. ¿Qué informes necesita y con qué frecuencia?
+P106: 8. ¿Quiénes deberían poder ver o modificar cada información?
+P107: 9. ¿Qué mejoras que hoy no cubre la planilla le gustaría tener?
+P108: 10. ¿Qué restricciones (equipos, conexión, normativa) deben considerarse?
+P109: 2.3.2 Cuestionario para funcionarios
+P110: El cuestionario se aplica a los funcionarios que registran su gestión en la matriz. Sus ocho preguntas se tabulan en la sección siguiente.
+P111: Tabla 3. Cuestionario para funcionarios
+P113: 2.3.3 Plantilla de tabulación y análisis
+P114: Una vez aplicada la encuesta, la tabla siguiente consolida las frecuencias, los porcentajes y el hallazgo principal de cada pregunta. Los campos marcados deben completarse con los datos reales.
+P115: Tabla 4. Tabulación y análisis de la encuesta
+P117: 2.4 Requerimientos funcionales
+P118: Tabla 5. Requerimientos funcionales
+P120: 2.5 Requerimientos no funcionales
+P121: Tabla 6. Requerimientos no funcionales
+P123: Los valores marcados como propuestos (disponibilidad, tiempos de respuesta y tamaño de imágenes) deben ser validados con el cliente.
+P124: 2.6 Épicas
+P125: Tabla 7. Épicas del producto
+P127: 2.7 Estimación del esfuerzo: puntos de dificultad
+P128: El esfuerzo de cada historia de usuario se expresa en puntos de dificultad (puntos de historia o story points, SP), una unidad relativa que combina la complejidad técnica, el volumen de trabajo y la incertidumbre de la historia (Cohn, 2004). Se emplea una escala de Fibonacci acotada (1, 2, 3, 5, 8 y 13), y la estimación se realiza por consenso del equipo con la técnica de planning poker. Si una historia supera los 8 puntos, se divide en historias menores.
+P129: Tabla 8. Escala de puntos de dificultad
+P131: Como referencia de conversión, el proyecto suma 109 SP y 418 horas de trabajo, es decir, cerca de 3.8 horas por punto. Los puntos y las horas por tarea son valores propuestos que el equipo debe revisar durante el refinamiento del backlog.
+P132: Tabla 9. Distribución de las historias por dificultad
+P134: 2.8 Historias de usuario, tareas y esfuerzo
+P135: Cada historia incluye los requerimientos y casos de uso que satisface, sus puntos de dificultad y las tareas necesarias con su estimación en horas.
+P136: E1 Acceso y seguridad
+P137: Tabla 10. Historias de usuario de la épica E1
+P139: E2 Registro de la gestión diaria
+P140: Tabla 11. Historias de usuario de la épica E2
+P142: E3 Seguimiento de compromisos (tubo de trabajo)
+P143: Tabla 12. Historias de usuario de la épica E3
+P145: E4 Medición del cumplimiento
+P146: Tabla 13. Historias de usuario de la épica E4
+P148: E5 Verificación de evidencias
+P149: Tabla 14. Historias de usuario de la épica E5
+P151: E6 Informes de gestión
+P152: Tabla 15. Historias de usuario de la épica E6
+P154: E7 Administración y configuración
+P155: Tabla 16. Historias de usuario de la épica E7
+P157: 2.9 Resumen de esfuerzo por épica
+P158: Tabla 17. Esfuerzo estimado por épica
+P160: 2.10 Diagrama de requerimientos
+P161: El diagrama relaciona el sistema con sus épicas, los requerimientos funcionales de cada épica y las historias de usuario que los implementan (con sus puntos de dificultad y cantidad de tareas). Los requerimientos no funcionales se asocian al sistema completo como restricciones.
+P162:  [IMAGES: media/image1.png]
+P163: Figura 1. Diagrama de requerimientos del sistema SGR
+P164: 3. Actividad 2: Selección y justificación de la metodología
+P165: 3.1 Metodologías analizadas
+P166: Se analizaron tres enfoques aplicables al proyecto: Cascada, Incremental y Scrum (Sommerville, 2011; Pressman, 2010; Schwaber y Sutherland, 2020).
+P167: Tabla 18. Comparación de metodologías de desarrollo
+P169: 3.2 Metodología seleccionada y justificación
+P170: Se selecciona Scrum, con un ciclo de vida iterativo e incremental, por las siguientes razones:
+P171: La matriz actual se mejora de forma constante (agregar celdas, cambiar puntos de interés, modificar ponderadores), lo que indica requerimientos que evolucionan.
+P172: El cliente conoce el modelo y está disponible para actuar como Product Owner y validar cada incremento.
+P173: Las funcionalidades se agrupan en épicas independientes que pueden entregarse por etapas; por ejemplo, el semáforo entrega valor desde las primeras iteraciones.
+P174: Permite validar los wireframes con el cliente antes de construir cada parte.
+P175: Se adapta a un equipo pequeño de tres integrantes, con reuniones breves y roles claros.
+P176: 3.3 Roles, eventos y artefactos de Scrum
+P177: Tabla 19. Roles, eventos y artefactos de Scrum
+P179: 3.4 Planificación del desarrollo
+P180: Tabla 20. Plan de sprints
+P182: Supuestos: sprints de 2 semanas y velocidad aproximada de 13 a 21 SP por sprint. La Etapa 2 llega hasta el diseño y el prototipo; los sprints describen el plan completo del proyecto. El orden respeta las dependencias: el catálogo de atenciones (HU-21) precede al registro de atenciones (HU-05) y los compromisos (Sprint 3) preceden al cálculo de su cumplimiento (Sprint 4).
+P183: Fases y actividades del proyecto
+P184: Tabla 21. Fases del proyecto
+P186: 3.5 Recursos
+P187: 3.5.1 Software y hardware
+P188: Tabla 22. Recursos de software y hardware
+P190: La arquitectura es una aplicación web de tres capas (cliente, API y datos), detallada en el diagrama de componentes (sección 4.4) y desplegada según el diagrama de despliegue (sección 4.5).
+P191: 3.5.2 Recursos humanos
+P192: Tabla 23. Recursos humanos
+P194: 4. Actividad 3: Desarrollo de los diagramas en UML
+P195: 4.1 Diagrama de casos de uso de alto nivel
+P196: El sistema se organiza en nueve casos de uso generales asociados a tres actores: Funcionario, Delegado y Administrador. Cada caso general se desglosa en casos de uso específicos (sección 4.2). La agrupación en épicas coincide con la numeración de la Actividad 1.
+P197:  [IMAGES: media/image2.png]
+P198: Figura 2. Diagrama de casos de uso general del sistema SGR
+P199: Tabla 24. Casos de uso generales, épicas y actores
+P201: Alcance: el modelo considera una delegación y tres actores. El rol de Coordinador del sistema (comunicación y seguimiento entre delegaciones, mencionado en el caso) queda fuera del alcance de esta versión y podría incorporarse como un cuarto actor en una etapa posterior.
+P202: 4.2 Diagramas de casos de uso de detalle y cuadros descriptivos
+P203: Cada diagrama de detalle va acompañado de los cuadros descriptivos de sus casos de uso específicos. Se usa la relación «extend» (el caso que extiende se ejecuta solo en ciertas condiciones, por ejemplo adjuntar una evidencia, ingresar un compromiso al tubo o exportar un informe) y la generalización de actores (el Gestor Social es una especialización del Funcionario). Las demás dependencias entre casos se explican en las precondiciones y los flujos de cada cuadro.
+P204: 4.2.1 G1 Autenticarse
+P205:  [IMAGES: media/image3.png]
+P206: Figura 3. Detalle de G1 Autenticarse
+P208: 4.2.2 G2 Registrar actividades
+P209:  [IMAGES: media/image4.png]
+P210: Figura 4. Detalle de G2 Registrar actividades
+P214: 4.2.3 G3 Gestionar tubo de trabajo
+P215:  [IMAGES: media/image5.png]
+P216: Figura 5. Detalle de G3 Gestionar tubo de trabajo
+P220: 4.2.4 G4 y G5 Medición del cumplimiento
+P221:  [IMAGES: media/image6.png]
+P222: Figura 6. Detalle de G4 y G5 Medición del cumplimiento
+P227: 4.2.5 G6 y G7 Verificación e informes
+P228:  [IMAGES: media/image7.png]
+P229: Figura 7. Detalle de G6 y G7 Verificación e informes
+P233: 4.2.6 G8 y G9 Administración
+P234:  [IMAGES: media/image8.png]
+P235: Figura 8. Detalle de G8 y G9 Administración
+P241: 4.3 Diagrama de clases
+P242:  [IMAGES: media/image12.png]
+P243: Figura 9. Diagrama de clases del sistema SGR (derivado del modelo entidad-relación)
+P244: El diagrama de clases se elaboró a partir del modelo entidad-relación (MER) del sistema. Cada entidad se transformó en una clase: los atributos conservan sus nombres con tipos del lenguaje (varchar y text a String, int a int, float a float, date a Date y boolean a boolean); las llaves foráneas se representan como asociaciones con su multiplicidad, y la tabla intermedia Funcionario_rol se modela como una asociación de muchos a muchos entre Funcionario y Rol. Se agregaron operaciones públicas derivadas de los casos de uso.
+P245: Descripción de las clases
+P246: Tabla 25. Correspondencia entre el MER, las clases y los casos de uso
+P248: Relaciones entre clases
+P249: Tabla 26. Asociaciones del diagrama de clases
+P251: Observaciones de consistencia. El MER vigente no incluye entidades para la atención social con sus gestiones sucesivas, las felicitaciones y reclamos, ni el catálogo de tipos y subtipos de atención; tampoco el RUT del vecino ni los datos de credenciales del usuario. Estos elementos se describen en los casos de uso CU-2.3, CU-5.3, CU-9.3 y CU-1.1, por lo que se incorporarán al modelo de datos en el primer refinamiento del backlog.
+P252: 4.4 Diagrama de componentes
+P253:  [IMAGES: media/image13.png]
+P254: Figura 10. Diagrama de componentes del sistema SGR
+P255: El sistema se estructura en tres capas: presentación (cliente web responsive, usable desde el celular para adjuntar evidencias en terreno), lógica (API REST con un módulo por área funcional) y datos (acceso a datos, base de datos relacional y almacén de imágenes verificadoras). Los componentes Auditoría, Notificaciones y Cálculo de cumplimiento son servicios compartidos que utilizan los módulos funcionales (flechas punteadas «usa»), y todos los módulos acceden a la información a través del componente Acceso a datos.
+P256: Tabla 27. Componentes y responsabilidades
+P259: 4.5 Diagrama de despliegue
+P260: El sistema se despliega en un servidor AWS EC2 con Amazon Linux. En el servidor, Nginx recibe las conexiones HTTPS (puerto 443) de los navegadores de funcionarios, delegados y administradores, y actúa como proxy inverso hacia Gunicorn, el servidor WSGI que ejecuta el código Django de la aplicación. La aplicación accede a la base de datos MariaDB por el puerto 3306, dentro del mismo servidor. El administrador del sistema accede además por SSH (puerto 22) para la operación y el mantenimiento.
+P261:  [IMAGES: media/image14.png]
+P262: Figura 11. Diagrama de despliegue del sistema SGR
+P263: Tabla 28. Nodos del diagrama de despliegue
+P265: Tabla 29. Conexiones del diagrama de despliegue
+P267: 4.6 Wireframes y trazabilidad
+P268: Cada wireframe se vincula con un requerimiento funcional, su épica, el caso de uso de alto nivel y el caso de uso específico que lo origina.
+P269: Tabla 30. Trazabilidad de los wireframes
+P271:  [IMAGES: media/image15.png]
+P272: Figura 12. WF-01 Registrar actividad diaria
+P273:  [IMAGES: media/image16.png]
+P274: Figura 13. WF-02 Tubo de trabajo (agenda colectiva)
+P275:  [IMAGES: media/image17.png]
+P276: Figura 14. WF-03 Semáforo de avance diario
+P277: Conclusiones
+P278: El trabajo permitió pasar de una matriz de planillas a una especificación completa del sistema SGR: 22 requerimientos funcionales, 11 no funcionales, 7 épicas y 21 historias de usuario, con un esfuerzo total estimado de 109 puntos de dificultad y 418 horas, distribuidas en seis sprints de dos semanas.
+P279: Scrum resultó la metodología más adecuada, porque el modelo de medición evoluciona constantemente y el cliente puede validar cada incremento. La estimación en puntos de dificultad entrega al equipo una medida relativa para planificar la velocidad y detectar las historias que deben dividirse.
+P280: Los diagramas UML son coherentes entre sí: los casos de uso (corregidos) comparten la numeración de épicas e historias de usuario; el diagrama de componentes define las capas de la aplicación; el diagrama de clases deriva del modelo entidad-relación; y el diagrama de despliegue concreta la infraestructura (AWS EC2, Nginx, Gunicorn, Django y MariaDB).
+P281: Como trabajo futuro, se recomienda aplicar la entrevista y la encuesta para completar la tabulación, validar los wireframes con el cliente y refinar el modelo de datos para incorporar la atención social con gestiones, los reconocimientos y reclamos, y el catálogo de atenciones.
+P282: Glosario
+P283: Tabla 31. Glosario de términos
+P285: Referencias bibliográficas
+P286: Cohn, M. (2004). User stories applied: For agile software development. Addison-Wesley.
+P287: I. Municipalidad de La Serena, Delegación Rural. (2026). Presentación Matriz SGR: Seguimiento gestión resultados [Presentación]. Material entregado por el docente.
+P288: International Organization for Standardization & International Electrotechnical Commission. (2011). ISO/IEC 25010:2011 Systems and software engineering – Systems and software Quality Requirements and Evaluation (SQuaRE) – System and software quality models.
+P289: Jones, C. (2011). Estimación de costos y administración de proyectos de software. McGraw Hill Interamericana.
+P290: Ley N° 19.628 de 1999. Sobre protección de la vida privada. Biblioteca del Congreso Nacional de Chile. https://www.bcn.cl/leychile
+P291: Object Management Group. (2017). OMG Unified Modeling Language (OMG UML), Version 2.5.1. https://www.omg.org/spec/UML/2.5.1
+P292: Pressman, R. (2010). Ingeniería del software: Un enfoque práctico. McGraw Hill Interamericana.
+P293: Schwaber, K., & Sutherland, J. (2020). La guía de Scrum. https://scrumguides.org
+P294: Sommerville, I. (2011). Ingeniería de software. Pearson Educación.
+
+TABLE 0
+Actor | Descripción
+Funcionario | Personal de la delegación que es medido. Cargos identificados en la matriz: territorial de organizaciones comunitarias, gestor social, apoyo administrativo, supervisor DISERCO, coordinador DISERCO, proyectos y compras, planificación y control y gestor de seguridad. El Gestor Social es una especialización del Funcionario.
+Delegado | Jefatura de la delegación. Revisa el tubo de trabajo, el semáforo y el resumen, valida evidencias, registra felicitaciones y reclamos y genera informes.
+Administrador | Responsable del sistema (coordinador del modelo). Gestiona usuarios, cargos, ítems, ponderadores, metas, períodos de medición y el catálogo de atenciones.
+
+TABLE 1
+Técnica | Justificación | Estado
+Análisis documental | El caso se entregó como una presentación de la matriz vigente; permite conocer el proceso real, los datos que se manejan y las reglas de cálculo sin depender de terceros. | Realizado
+Entrevista semiestructurada al Delegado o coordinador | Es el cliente y creador de la matriz; permite validar reglas de negocio, prioridades y restricciones. | Por aplicar 
+Encuesta a funcionarios | Permite conocer, con datos de varios usuarios, las dificultades del registro diario y la frecuencia y el dispositivo de uso. | Por aplicar 
+Prototipado de baja fidelidad | Los wireframes se presentan al cliente para validar pantallas y flujos antes de construir. | Parcial: wireframes elaborados; falta validación con el cliente
+
+TABLE 2
+N° | Pregunta | Tipo y alternativas
+P1 | ¿Qué cargo desempeña? | Selección única entre los 8 cargos medidos
+P2 | ¿Con qué frecuencia registra sus actividades en la matriz? | Diaria / Semanal / Ocasional
+P3 | ¿Cuánto tarda en registrar una actividad? | Menos de 2 min / 2 a 5 min / Más de 5 min
+P4 | ¿Ha tenido errores o dificultades al registrar? | Nunca / A veces / Frecuentemente
+P5 | ¿Qué tan fácil le resulta adjuntar la evidencia? | Escala de 1 (muy difícil) a 5 (muy fácil)
+P6 | ¿Qué tan útil le resulta el tubo de trabajo? | Escala de 1 (nada útil) a 5 (muy útil)
+P7 | ¿Qué dispositivo usa para registrar? | Computador / Celular / Ambos
+P8 | ¿Qué mejoraría de la matriz actual? | Respuesta abierta
+
+TABLE 3
+Pregunta | Categorías de respuesta | Frecuencia (n) | % | Hallazgo
+P1. Cargo | Uno de los 8 cargos medidos | • Fiscalizador: 8 • Analista: 6 • Coordinador: 4 • Otro: 2 | •Fiscalizador: 40% •Analista: 30% •Coordinador: 20% • Otro: 10% | Mayoría de encuestados corresponde a roles operativos de terreno e inspección (Fiscalizadores).
+P2. Frecuencia de registro | Diaria / Semanal / Ocasional | • Diaria: 12 • Semanal: 6 • Ocasional: 2 | •Diaria: 60% •Semanal: 30% •Ocasional: 10% | La mayoría realiza el registro de forma diaria, lo que requiere un sistema ágil y estable.
+P3. Tiempo de registro | Menos de 2 min / 2 a 5 min / Más de 5 min | •   Menos de 2 min: 3 • 2 a 5 min: 7 • Más de 5 min: 10 | • Menos de 2 min: 15% • 2 a 5 min: 35% • Más de 5 min: 50% | El 50% tarda más de 5 min por registro, evidenciando lentitud o sobrecarga en la matriz actual.
+P4. Errores o dificultades | Nunca / A veces / Frecuentemente | • Nunca: 2 • A veces: 11 •Frecuentemente: 7 | •Nunca: 10% • A veces: 55% •Frecuentemente: 35% | Un 90% presenta algún grado de error o dificultad al momento de ingresar datos.
+P5. Facilidad de adjuntar evidencia | Escala 1 a 5 | •Nota   1-2 (Dificultad): 13 • Nota 3 (Neutro): 5 • Nota 4-5 (Fácil): 2 | • Nota 1-2: 65% • Nota 3: 25% • Nota 4-5: 10% | Adjuntar evidencias (fotos/archivos) es valorado negativamente debido a limitantes de la plantilla.
+P6. Utilidad del tubo de trabajo | Escala 1 a 5 | • Nota 1-2 (Baja): 4 • Nota 3 (Media): 6 • Nota 4-5 (Alta): 10 | • Nota 1-2: 20% • Nota 3: 30% • Nota 4-5: 50% | El tubo de trabajo es percibido como útil por la mitad de la muestra, pero requiere mejoras operativas.
+P7. Dispositivo | Computador / Celular / Ambos | • Computador: 11 • Celular: 3 • Ambos: 6 | •Computador: 55% • Celular: 15% • Ambos: 30% | Predomina el uso del computador de escritorio, aunque un 45% requiere o utiliza el teléfono móvil.
+P8. Mejoras | Respuesta abierta | •Auto-guardado/Velocidad: 9 • Carga fácil de fotos: 7 • Interfaz móvil: 4 | •Auto-guardado/Velocidad: 45% • Carga fácil de fotos: 35% • Interfaz móvil: 20% | Las prioridades de los usuarios son optimizar la velocidad, evitar pérdida de datos y facilitar la carga masiva.
+
+TABLE 4
+ID | Épica | Descripción
+RF-01 | E1 | Autenticar usuarios mediante credenciales y asignar permisos según rol (Funcionario, Delegado, Administrador).
+RF-02 | E7 | Crear, editar y desactivar usuarios, asignándoles delegación, cargo y rol.
+RF-03 | E7 | Configurar, por cargo, los ítems a medir con su ponderador y su meta trimestral.
+RF-04 | E7 | Definir el período de medición (fecha de inicio y término) y calcular días totales y porcentaje diario esperado.
+RF-05 | E2 | Registrar actividades con fecha, actividad o solicitud, contacto, teléfono e ítem a medir en la ficha personal del funcionario.
+RF-06 | E2 | Registrar atenciones sociales con tipo, subtipo y datos del usuario (nombre, RUT, teléfono), con hasta tres gestiones sucesivas.
+RF-07 | E2 | Indicar en cada registro si requiere visita y si ingresa al tubo de trabajo.
+RF-08 | E4 | Calcular automáticamente el avance por ítem, el porcentaje de cumplimiento y el cumplimiento ponderado de cada funcionario.
+RF-09 | E2 | Generar un código único al registrar cada actividad.
+RF-10 | E2 | Adjuntar una imagen verificadora asociada al código de la actividad.
+RF-11 | E5 | Validar la evidencia (punto validado) para que la actividad sume el punto de logro.
+RF-12 | E3 | Registrar compromisos en el tubo de trabajo (fecha de solicitud, solicitante, interno/externo, territorio, responsable, fecha de compromiso y apoyo).
+RF-13 | E3 | Actualizar el estado de un compromiso (Ingresado, Pendiente, En proceso, Realizado) y registrar avances u observaciones.
+RF-14 | E3 | Consultar la agenda colectiva con filtros por responsable, territorio, estado y fechas.
+RF-15 | E3 | Resaltar los compromisos vencidos o próximos a vencer.
+RF-16 | E4 | Calcular el porcentaje de cumplimiento del tubo por funcionario y por delegación (mínimo exigido: 80 %) e integrarlo al puntaje.
+RF-17 | E4 | Mostrar al funcionario su cumplimiento ponderado por ítem y total.
+RF-18 | E4 | Mostrar un semáforo comparando el avance logrado con el avance esperado al día de cada funcionario.
+RF-19 | E4 | Mostrar el resumen de la delegación: fecha del último ingreso, días desde el último ingreso, cantidad de ingresos y promedio diario.
+RF-20 | E4 | Registrar felicitaciones (bonificación) y reclamos (penalización) que afecten el cumplimiento ponderado.
+RF-21 | E6 | Generar informes de gestión por período, funcionario, cargo o delegación.
+RF-22 | E6 | Exportar los informes a PDF y Excel.
+
+TABLE 5
+ID | Categoría (ISO/IEC 25010) | Descripción
+RNF-01 | Disponibilidad | El sistema debe estar disponible al menos el 99 % del tiempo en horario laboral (propuesto).
+RNF-02 | Rendimiento | Las pantallas principales deben cargar en menos de 3 segundos con hasta 50 usuarios simultáneos (propuesto).
+RNF-03 | Seguridad | Acceso con autenticación y control por roles; contraseñas almacenadas con hash y comunicación cifrada (HTTPS).
+RNF-04 | Trazabilidad | Registrar quién creó o modificó cada dato y cuándo (auditoría).
+RNF-05 | Integridad de datos | Los registros no se eliminan: se anulan, conservando el historial (equivale al "tachado" de la planilla actual).
+RNF-06 | Usabilidad | La interfaz debe ser similar a la planilla conocida, con listas desplegables y validaciones que reduzcan errores de digitación.
+RNF-07 | Compatibilidad | Funcionar en navegadores actuales y en dispositivos móviles, necesarios para adjuntar fotografías en terreno.
+RNF-08 | Configurabilidad | Ponderadores, metas, ítems, períodos y umbrales del semáforo deben modificarse desde la aplicación, sin cambiar código.
+RNF-09 | Concurrencia | Permitir el trabajo simultáneo de varios usuarios, reflejando los cambios de inmediato.
+RNF-10 | Protección de datos | Resguardar RUT, teléfonos y datos de vecinos conforme a la Ley N° 19.628 y la normativa de protección de datos personales vigente.
+RNF-11 | Almacenamiento | Las imágenes verificadoras deben aceptar formatos JPG o PNG con un tamaño máximo definido (propuesto: 5 MB).
+
+TABLE 6
+ID | Épica | Descripción | HU | SP
+E1 | Acceso y seguridad | Permitir que cada usuario acceda al sistema con sus credenciales y solo con las funciones de su rol. | 1 | 3
+E2 | Registro de la gestión diaria | Reemplazar las pestañas personales de la planilla por el registro diario de actividades y atenciones, con código único y evidencia verificadora. | 4 | 24
+E3 | Seguimiento de compromisos (tubo de trabajo) | Registrar y seguir los compromisos futuros con los vecinos y el estado en que se encuentran, en una agenda colectiva. | 4 | 16
+E4 | Medición del cumplimiento | Calcular y mostrar el cumplimiento ponderado, el semáforo diario, el resumen de la delegación y los reconocimientos o reclamos. | 5 | 29
+E5 | Verificación de evidencias | Permitir que el Delegado revise y valide las evidencias para que cada actividad sume su punto de logro. | 1 | 5
+E6 | Informes de gestión | Entregar informes actualizados por funcionario, cargo o delegación, exportables a PDF y Excel. | 2 | 13
+E7 | Administración y configuración | Permitir que el Administrador controle quién usa el sistema y cómo se mide a cada cargo: usuarios, ítems, ponderadores, metas, períodos y catálogo de atenciones. | 4 | 19
+ | Total |  | 21 | 109
+
+TABLE 7
+Puntos | Dificultad | Criterio de asignación | Ejemplo en el proyecto
+3 | Baja | Pocos campos o reglas, una sola pantalla, sin cálculos ni integraciones. | HU-01 Iniciar sesión; HU-20 Definir período
+5 | Media | Varias pantallas o reglas de validación; algún cálculo o manejo de archivos. | HU-04 Adjuntar foto; HU-15 Validar evidencia
+8 | Alta | Alto volumen de lógica, cálculos del modelo de medición o varias pantallas relacionadas. | HU-10 Cumplimiento ponderado; HU-12 Semáforo
+
+TABLE 8
+Dificultad | Puntos por historia | N° de historias | SP acumulados
+Baja | 3 | 7 | 21
+Media | 5 | 8 | 40
+Alta | 8 | 6 | 48
+Total |  | 21 | 109
+
+TABLE 9
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-01 RF-01 CU-1.1 | Como usuario del sistema quiero iniciar sesión con mi cuenta para acceder solo a las funciones de mi rol. | 3 SP Baja | • Diseñar modelo de usuario y rol (3 h) • Implementar autenticación en el servidor (6 h) • Construir pantalla de inicio de sesión (4 h) • Pruebas de acceso y roles (3 h) | 16 h
+
+TABLE 10
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-02 RF-05, RF-07 CU-2.1 | Como funcionario quiero registrar mis actividades diarias para que sumen a mi gestión. | 8 SP Alta | • Modelo de actividad (4 h) • API de registro (8 h) • Formulario con listas desplegables (10 h) • Listado y filtros de actividades (6 h) • Pruebas (5 h) | 33 h
+HU-03 RF-09 CU-2.1, CU-2.3 | Como funcionario quiero que se genere un código al registrar una actividad para nombrar su fotografía. | 3 SP Baja | • Generador de código único (4 h) • Integración con el registro (3 h) • Pruebas (2 h) | 9 h
+HU-04 RF-10 CU-2.2 | Como funcionario quiero adjuntar una foto verificadora para respaldar mi actividad. | 5 SP Media | • Almacenamiento de archivos (6 h) • Carga con validación de formato y tamaño (6 h) • Interfaz de carga y captura desde el móvil (6 h) • Pruebas (3 h) | 21 h
+HU-05 RF-06 CU-2.3 | Como gestor social quiero registrar atenciones con hasta tres gestiones para llevar el historial de cada vecino. | 8 SP Alta | • Modelo de atención y gestiones (5 h) • API de atenciones (8 h) • Formulario de atención social (10 h) • Selección de tipo y subtipo desde el catálogo (4 h) • Pruebas (5 h) | 32 h
+
+TABLE 11
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-06 RF-12 CU-3.1 | Como funcionario quiero registrar un compromiso en el tubo de trabajo para no olvidar lo prometido a un vecino. | 5 SP Media | • Modelo de compromiso (4 h) • API de compromisos (6 h) • Formulario de compromiso (8 h) • Pruebas (3 h) | 21 h
+HU-07 RF-13 CU-3.2 | Como funcionario quiero actualizar el estado de un compromiso para mantener informado al equipo. | 3 SP Baja | • API de cambio de estado con historial (5 h) • Interfaz de cambio de estado (4 h) • Pruebas (2 h) | 11 h
+HU-08 RF-14 CU-3.3 | Como Delegado quiero consultar la agenda colectiva con filtros para saber qué tiene cada funcionario. | 5 SP Media | • API de consulta con filtros (6 h) • Pantalla de agenda colectiva (8 h) • Pruebas (3 h) | 17 h
+HU-09 RF-15 CU-3.3 | Como funcionario quiero ver alertas de compromisos vencidos o próximos a vencer para informar a tiempo al vecino. | 3 SP Baja | • Regla de vencimiento (4 h) • Indicador visual en la agenda (4 h) • Pruebas (2 h) | 10 h
+
+TABLE 12
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-10 RF-08, RF-17 CU-4.1 | Como funcionario quiero ver mi avance y cumplimiento ponderado calculados automáticamente para saber cómo voy. | 8 SP Alta | • Motor de cálculo de cumplimiento (10 h) • API de resumen personal (5 h) • Pantalla "Mi gestión" (8 h) • Pruebas de cálculo (6 h) | 29 h
+HU-11 RF-16 CU-5.2 | Como Delegado quiero ver el porcentaje de cumplimiento del tubo por funcionario para verificar el mínimo de 80 %. | 5 SP Media | • Cálculo de cumplimiento del tubo (6 h) • Integración con el puntaje (5 h) • Pantalla de resumen colectivo (5 h) • Pruebas (3 h) | 19 h
+HU-12 RF-18 CU-5.1 | Como Delegado quiero un semáforo diario para detectar a quienes van bajo lo esperado y apoyarlos. | 8 SP Alta | • Cálculo de avance esperado vs. logrado (8 h) • Umbrales configurables (4 h) • API del semáforo (5 h) • Pantalla del semáforo y cuadro resumen (8 h) • Pruebas (5 h) | 30 h
+HU-13 RF-19 CU-5.2 | Como Delegado quiero un resumen de la delegación para ver la actividad reciente del equipo. | 5 SP Media | • Consultas de resumen (6 h) • API de resumen (4 h) • Pantalla de resumen (6 h) • Pruebas (3 h) | 19 h
+HU-14 RF-20 CU-5.3 | Como Delegado quiero registrar felicitaciones y reclamos para reflejarlos en el puntaje del funcionario. | 3 SP Baja | • Modelo y reglas de tope (4 h) • Interfaz de registro (4 h) • Pruebas (2 h) | 10 h
+
+TABLE 13
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-15 RF-11 CU-6.1 | Como Delegado quiero validar las evidencias para que cuente el punto de logro. | 5 SP Media | • API de validación (5 h) • Pantalla de revisión de evidencias (8 h) • Regla de asignación del punto de logro (3 h) • Pruebas (3 h) | 19 h
+
+TABLE 14
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-16 RF-21 CU-7.1 | Como Delegado quiero generar informes de gestión por período para reportar a la autoridad. | 8 SP Alta | • Consolidación de datos (8 h) • Plantilla de informe (8 h) • Pantalla de filtros y vista previa (5 h) • Pruebas (5 h) | 26 h
+HU-17 RF-22 CU-7.2 | Como Delegado quiero exportar el informe a PDF y Excel para compartirlo. | 5 SP Media | • Exportador a PDF (6 h) • Exportador a Excel (6 h) • Pruebas (3 h) | 15 h
+
+TABLE 15
+HU / RF / CU | Historia de usuario | Dificultad | Tareas (horas) | Total
+HU-18 RF-02 CU-8.1 | Como Administrador quiero gestionar usuarios y asignarles cargo para definir quiénes son medidos. | 5 SP Media | • API de usuarios (crear, editar, desactivar) (8 h) • Pantalla de gestión de usuarios (8 h) • Asignación de cargo y delegación (4 h) • Pruebas (4 h) | 24 h
+HU-19 RF-03 CU-9.1 | Como Administrador quiero configurar ítems, ponderadores y metas por cargo para ajustar la medición sin programar. | 8 SP Alta | • Modelo ítem–cargo (4 h) • API de configuración (8 h) • Pantalla de configuración (10 h) • Validación de ponderadores (suma 100 %) (3 h) • Pruebas (5 h) | 30 h
+HU-20 RF-04 CU-9.2 | Como Administrador quiero definir el período de medición para calcular el avance esperado diario. | 3 SP Baja | • Modelo y API de período (4 h) • Pantalla de período (4 h) • Cálculo de días y % diario esperado (3 h) • Pruebas (2 h) | 13 h
+HU-21 RF-03, RF-06 CU-9.3 | Como Administrador quiero administrar el catálogo de tipos y subtipos de atención para que el Gestor Social los use al registrar atenciones. | 3 SP Baja | • Modelo y API del catálogo (5 h) • Pantalla de catálogo (5 h) • Validación de duplicados y desactivación (2 h) • Pruebas (2 h) | 14 h
+
+TABLE 16
+ID | Épica | HU | SP | Tareas | Horas
+E1 | Acceso y seguridad | 1 | 3 | 4 | 16
+E2 | Registro de la gestión diaria | 4 | 24 | 17 | 95
+E3 | Seguimiento de compromisos (tubo de trabajo) | 4 | 16 | 13 | 59
+E4 | Medición del cumplimiento | 5 | 29 | 20 | 107
+E5 | Verificación de evidencias | 1 | 5 | 4 | 19
+E6 | Informes de gestión | 2 | 13 | 7 | 41
+E7 | Administración y configuración | 4 | 19 | 17 | 81
+ | Total | 21 | 109 | 82 | 418
+
+TABLE 17
+Criterio | Cascada | Incremental | Scrum (ágil)
+Enfoque | Fases secuenciales y cerradas: requisitos, diseño, implementación, pruebas y mantenimiento. | El producto se construye en incrementos funcionales planificados desde el inicio. | Iteraciones cortas (sprints) con un incremento utilizable en cada una.
+Participación del cliente | Al inicio y al final. | En la entrega de cada incremento. | Continua, mediante el Product Owner y las revisiones de sprint.
+Manejo de cambios | Costoso una vez cerrada una fase. | Moderado; cambios entre incrementos. | Esperado; se reprioriza el backlog entre sprints.
+Entregas | Un único producto al final. | Varias entregas parciales. | Entrega funcional cada 2 semanas.
+Riesgo | Los errores se detectan tarde. | Medio. | Bajo; se detectan temprano.
+Documentación | Extensa y previa. | Media a alta. | La necesaria y evolutiva.
+Adecuación al caso SGR | Baja: la matriz cambia constantemente. | Media. | Alta.
+
+TABLE 18
+Elemento | Descripción en el proyecto
+Product Owner | Delegado o coordinador municipal; prioriza el Product Backlog y acepta los incrementos.
+Scrum Master | Integrante del equipo (rotativo); facilita los eventos y remueve impedimentos.
+Equipo de desarrollo | Tres integrantes; análisis, diseño, programación y pruebas.
+Sprint Planning | Al inicio de cada sprint (2 h): se selecciona el alcance según la velocidad del equipo.
+Daily Scrum | Diaria (15 min): avance, impedimentos y plan del día.
+Sprint Review | Al cierre (1 h): demostración del incremento al Product Owner.
+Sprint Retrospective | Al cierre (1 h): mejoras al proceso de trabajo.
+Product Backlog | Las 21 historias de usuario de la sección 2.8, con sus puntos de dificultad.
+Definición de terminado | Código revisado, pruebas aprobadas, criterios de aceptación cumplidos y demostrado al Product Owner.
+
+TABLE 19
+Sprint | Objetivo | Historias | SP | Horas
+Sprint 1 | Base del sistema y configuración | HU-01, HU-18, HU-19, HU-20 | 19 | 83
+Sprint 2 | Registro de actividades, código y evidencias | HU-21, HU-02, HU-03, HU-04 | 19 | 77
+Sprint 3 | Atenciones sociales, validación y tubo de trabajo (parte 1) | HU-05, HU-15, HU-06, HU-07 | 21 | 83
+Sprint 4 | Tubo de trabajo (parte 2) y cumplimiento personal | HU-08, HU-09, HU-11, HU-10 | 21 | 75
+Sprint 5 | Semáforo, resumen y reconocimientos | HU-12, HU-13, HU-14 | 16 | 59
+Sprint 6 | Informes, cierre y pruebas de aceptación | HU-16, HU-17 | 13 | 41
+Total |  |  | 109 | 418
+
+TABLE 20
+Fase | Actividades | Entregable
+1. Inicio y planificación | Levantamiento de requerimientos, construcción y estimación del backlog, definición de roles. | Backlog priorizado
+2. Diseño | Diagramas UML, wireframes y validación con el cliente. | Informe Etapa 2
+3. Desarrollo | Seis sprints: planificación, desarrollo, revisión y retrospectiva. | Prototipo funcional e incrementos
+4. Pruebas y aceptación | Pruebas funcionales y de aceptación con el Delegado. | Acta de aceptación
+5. Despliegue y capacitación | Puesta en marcha en el servidor, migración de datos de la matriz y capacitación a funcionarios. | Sistema en operación y manual de uso
+
+TABLE 21
+Recurso | Mínimo | Óptimo
+Equipo de desarrollo (por integrante) | 4 núcleos, 8 GB RAM, 256 GB SSD | 8 núcleos, 16 GB RAM, 512 GB SSD
+Software de desarrollo | Editor de código, Git, navegador, Python y Django, MariaDB local, herramienta de diagramas | Los anteriores más IDE completo, herramienta de prototipado y gestor de tareas
+Servidor de operación | Instancia AWS EC2 con Amazon Linux: 2 vCPU, 4 GB RAM, 50 GB SSD | 4 vCPU, 8 GB RAM, 200 GB SSD, respaldos diarios automáticos y monitoreo
+Software del servidor | Nginx (servidor web y proxy inverso), Gunicorn (servidor WSGI), aplicación Django y MariaDB | Los anteriores con certificado HTTPS administrado y base de datos con respaldo
+Base de datos y archivos | MariaDB y almacenamiento en el servidor para imágenes | Con respaldo externo y almacenamiento escalable
+Usuarios finales | Computador o celular con navegador actual e Internet | Celular con cámara para capturar evidencias en terreno
+
+TABLE 22
+Equipo | Rol | Responsabilidad
+Desarrollo | Product Owner (cliente) | Prioriza el backlog y acepta los incrementos.
+Desarrollo | Scrum Master | Facilita los eventos y remueve impedimentos.
+Desarrollo | Desarrolladores (3 integrantes) | Análisis, diseño, programación y pruebas; reparto de funciones.
+Operación | Administrador del sistema | Gestiona usuarios, cargos y parámetros de medición.
+Operación | Soporte TI municipal | Infraestructura, respaldos y seguridad.
+Operación | Delegado y funcionarios | Usuarios del sistema; reciben capacitación.
+
+TABLE 23
+ID | Caso de uso general | Épica | Actores | Casos específicos
+G1 | Autenticarse | E1 Acceso y seguridad | Funcionario, Delegado, Administrador | CU-1.1
+G2 | Registrar actividades | E2 Registro de la gestión diaria | Funcionario | CU-2.1, CU-2.2, CU-2.3
+G3 | Gestionar tubo de trabajo | E3 Seguimiento de compromisos (tubo de trabajo) | Funcionario, Delegado | CU-3.1, CU-3.2, CU-3.3
+G4 | Consultar cumplimiento personal | E4 Medición del cumplimiento | Funcionario | CU-4.1
+G5 | Monitorear cumplimiento de la delegación | E4 Medición del cumplimiento | Delegado | CU-5.1, CU-5.2, CU-5.3
+G6 | Verificar evidencias | E5 Verificación de evidencias | Delegado | CU-6.1
+G7 | Generar informes de gestión | E6 Informes de gestión | Delegado | CU-7.1, CU-7.2
+G8 | Administrar usuarios y cargos | E7 Administración y configuración | Administrador | CU-8.1
+G9 | Configurar parámetros de medición | E7 Administración y configuración | Administrador | CU-9.1, CU-9.2, CU-9.3
+
+TABLE 24
+CU-1.1 · Iniciar sesión
+Caso de uso general | G1 Autenticarse
+Actores | Funcionario, Delegado, Administrador
+Descripción | Permite al usuario acceder al sistema con las funciones correspondientes a su rol.
+Precondiciones | El usuario está registrado y activo.
+Flujo principal | 1. El usuario ingresa su identificador y contraseña. 2. El sistema valida las credenciales. 3. El sistema identifica el rol y el cargo del usuario. 4. El sistema muestra la pantalla inicial según el rol.
+Flujos alternativos | • Credenciales inválidas: el sistema informa el error y permite reintentar (se bloquea la cuenta tras 5 intentos). • Usuario inactivo: el sistema informa que debe contactar al Administrador.
+Postcondiciones | Sesión iniciada con los permisos del rol.
+Requerimientos | RF-01
+
+TABLE 25
+CU-2.1 · Registrar actividad diaria
+Caso de uso general | G2 Registrar actividades
+Actores | Funcionario
+Descripción | Permite registrar una actividad realizada, asociada a un ítem a medir de su cargo.
+Precondiciones | Sesión iniciada; período de medición vigente; ítems configurados para el cargo.
+Flujo principal | 1. El funcionario selecciona “Nueva actividad”. 2. El sistema muestra el formulario con la fecha del día. 3. El funcionario ingresa actividad o solicitud, contacto y teléfono. 4. El funcionario selecciona el ítem a medir desde una lista. 5. El funcionario indica si requiere visita y si ingresa al tubo. 6. El funcionario confirma el registro. 7. El sistema valida los datos, genera el código único y guarda. 8. El sistema recalcula el avance y el cumplimiento ponderado. 9. El sistema ofrece adjuntar la evidencia verificadora (CU-2.2, opcional).
+Flujos alternativos | • Campos obligatorios vacíos: el sistema los marca y no guarda. • Fecha fuera del período vigente: el sistema rechaza el registro. • Si ingresa al tubo = Sí: se ejecuta CU-3.1 con los datos precargados (extensión opcional). • Si el funcionario decide adjuntar la evidencia: se ejecuta CU-2.2 (extensión opcional).
+Postcondiciones | Actividad registrada con código; avance actualizado.
+Requerimientos | RF-05, RF-07, RF-09
+
+TABLE 26
+CU-2.2 · Adjuntar evidencia verificadora
+Caso de uso general | G2 Registrar actividades
+Actores | Funcionario
+Descripción | Asocia una fotografía al código de la actividad como respaldo de su realización. Es una extensión opcional de CU-2.1 y de CU-2.3.
+Precondiciones | La actividad está registrada y tiene código asignado.
+Flujo principal | 1. El sistema muestra el código generado. 2. El funcionario selecciona o captura una imagen. 3. El sistema valida formato y tamaño. 4. El sistema guarda la imagen asociada al código. 5. El sistema marca la actividad como “con imagen”.
+Flujos alternativos | • Formato o tamaño no válido: el sistema rechaza la imagen y lo informa. • Sin imagen: la actividad queda “sin verificar” hasta que el Delegado la valide por otro medio (CU-6.1).
+Postcondiciones | Evidencia vinculada a la actividad.
+Requerimientos | RF-09, RF-10
+
+TABLE 27
+CU-2.3 · Registrar atención social
+Caso de uso general | G2 Registrar actividades
+Actores | Gestor Social (especialización de Funcionario)
+Descripción | Registra la atención a un vecino con tipo, subtipo y hasta tres gestiones sucesivas.
+Precondiciones | Sesión iniciada con cargo de Gestor Social; catálogo de tipos y subtipos de atención configurado (CU-9.3).
+Flujo principal | 1. El funcionario selecciona “Nueva atención”. 2. Ingresa fecha, tipo y subtipo de atención (según el catálogo), nombre, RUT y teléfono del vecino. 3. Indica si requiere visita y si ingresa al tubo. 4. Registra la primera gestión. 5. El sistema guarda la atención y genera el código. 6. El sistema ofrece adjuntar la evidencia verificadora (CU-2.2, opcional).
+Flujos alternativos | • RUT inválido: el sistema informa el error. • Segunda o tercera gestión: se reabre la atención y se agrega la gestión con su fecha. • No se permiten más de tres gestiones por atención.
+Postcondiciones | Atención registrada con su historial de gestiones.
+Requerimientos | RF-06
+
+TABLE 28
+CU-3.1 · Registrar compromiso en el tubo
+Caso de uso general | G3 Gestionar tubo de trabajo
+Actores | Funcionario
+Descripción | Registra una solicitud o compromiso futuro en la agenda colectiva.
+Precondiciones | Sesión iniciada.
+Flujo principal | 1. El funcionario selecciona “Nuevo compromiso”. 2. Ingresa fecha de solicitud, actividad o problema, solicitante, tipo (interno/externo) y territorio. 3. Selecciona responsable y área o persona de apoyo. 4. Define la fecha de compromiso. 5. El sistema asigna un número y el estado “Ingresado”.
+Flujos alternativos | • Fecha de compromiso anterior a hoy: el sistema advierte y solicita corregirla. • Campos obligatorios vacíos: el sistema no guarda.
+Postcondiciones | Compromiso visible en la agenda colectiva.
+Requerimientos | RF-12
+
+TABLE 29
+CU-3.2 · Actualizar estado del compromiso
+Caso de uso general | G3 Gestionar tubo de trabajo
+Actores | Funcionario (responsable), Delegado
+Descripción | Cambia el estado de un compromiso y registra su avance.
+Precondiciones | El compromiso existe y el usuario es el responsable o el Delegado.
+Flujo principal | 1. El usuario selecciona el compromiso. 2. Cambia el estado (Ingresado, Pendiente, En proceso, Realizado). 3. Registra el avance u observaciones. 4. El sistema guarda el cambio con usuario y fecha. 5. El sistema recalcula el porcentaje de cumplimiento del tubo.
+Flujos alternativos | • Si no se puede cumplir en la fecha: se reprograma la fecha con una justificación, para informar al vecino. • Un compromiso “Realizado” solo puede reabrirlo el Delegado.
+Postcondiciones | Estado actualizado con historial.
+Requerimientos | RF-13, RF-16
+
+TABLE 30
+CU-3.3 · Consultar agenda colectiva
+Caso de uso general | G3 Gestionar tubo de trabajo
+Actores | Funcionario, Delegado
+Descripción | Permite ver los compromisos del equipo y filtrarlos.
+Precondiciones | Sesión iniciada.
+Flujo principal | 1. El usuario accede a “Tubo de trabajo”. 2. El sistema lista los compromisos. 3. El usuario aplica filtros (responsable, territorio, estado, fechas). 4. El sistema resalta los compromisos vencidos o próximos a vencer. 5. El usuario abre el detalle de un compromiso.
+Flujos alternativos | • Sin resultados: el sistema muestra un mensaje. • Funcionario ausente: el Delegado filtra por su nombre y revisa su agenda.
+Postcondiciones | Información consultada.
+Requerimientos | RF-14, RF-15
+
+TABLE 31
+CU-4.1 · Consultar cumplimiento personal
+Caso de uso general | G4 Consultar cumplimiento personal
+Actores | Funcionario
+Descripción | Muestra al funcionario su avance por ítem y su cumplimiento ponderado.
+Precondiciones | Sesión iniciada; el funcionario tiene ítems asignados.
+Flujo principal | 1. El funcionario accede a “Mi gestión”. 2. El sistema muestra, por ítem: ponderador, meta del trimestre, avance actual, % de cumplimiento y cumplimiento ponderado. 3. El sistema muestra el cumplimiento total y lo compara con el mínimo exigido (80 %).
+Flujos alternativos | • Sin actividades registradas: el sistema muestra 0 %.
+Postcondiciones | Información consultada.
+Requerimientos | RF-08, RF-17
+
+TABLE 32
+CU-5.1 · Consultar semáforo de avance diario
+Caso de uso general | G5 Monitorear cumplimiento de la delegación
+Actores | Delegado
+Descripción | Muestra, por funcionario, si su avance está en línea con lo esperado al día de hoy.
+Precondiciones | Período de medición vigente.
+Flujo principal | 1. El Delegado accede a “Semáforo”. 2. El sistema calcula el avance esperado al día (días transcurridos / días totales). 3. El sistema calcula el avance logrado de cada funcionario. 4. El sistema muestra el color de cada funcionario. 5. El sistema muestra el cuadro resumen (fecha de hoy, inicio, término, días totales, días de avance, % diario esperado y % de avance logrado).
+Flujos alternativos | • Período no iniciado o finalizado: el sistema informa la situación. • Los umbrales de color son configurables (CU-9.1).
+Postcondiciones | Información consultada.
+Requerimientos | RF-18
+
+TABLE 33
+CU-5.2 · Consultar resumen de la delegación
+Caso de uso general | G5 Monitorear cumplimiento de la delegación
+Actores | Delegado
+Descripción | Entrega una visión global de la actividad y el cumplimiento de la delegación.
+Precondiciones | Sesión iniciada con rol Delegado.
+Flujo principal | 1. El Delegado accede a “Resumen”. 2. El sistema muestra fecha del último ingreso, días desde el último ingreso, cantidad de ingresos y promedio diario. 3. El sistema muestra el cumplimiento ponderado por cargo y funcionario y el % de cumplimiento del tubo. 4. El Delegado abre el detalle de un funcionario.
+Flujos alternativos | • Sin datos en el período: el sistema muestra los indicadores en cero.
+Postcondiciones | Información consultada.
+Requerimientos | RF-16, RF-19
+
+TABLE 34
+CU-5.3 · Registrar felicitación o reclamo
+Caso de uso general | G5 Monitorear cumplimiento de la delegación
+Actores | Delegado
+Descripción | Registra un reconocimiento o un reclamo que modifica el cumplimiento del funcionario.
+Precondiciones | Sesión iniciada con rol Delegado.
+Flujo principal | 1. El Delegado selecciona al funcionario. 2. Elige el tipo (felicitación o reclamo) e ingresa fecha y descripción. 3. El sistema aplica el ponderador correspondiente (referencia: felicitaciones 10 %, máximo 3; reclamos −20 %). 4. El sistema recalcula el cumplimiento ponderado.
+Flujos alternativos | • Más de tres felicitaciones: se registran sin sumar puntaje adicional.
+Postcondiciones | Registro guardado y puntaje actualizado.
+Requerimientos | RF-20
+
+TABLE 35
+CU-6.1 · Validar evidencia
+Caso de uso general | G6 Verificar evidencias
+Actores | Delegado (principal); Funcionario (secundario: recibe la notificación de rechazo)
+Descripción | Revisa la evidencia de una actividad y la valida para que sume el punto de logro.
+Precondiciones | Existen actividades con evidencia adjunta (CU-2.2) pendiente de validación.
+Flujo principal | 1. El Delegado accede a “Evidencias por validar”. 2. El sistema lista código, funcionario, actividad e imagen. 3. El Delegado abre una evidencia. 4. Marca la evidencia como válida o rechazada e ingresa observaciones. 5. El sistema asigna el punto de logro si es válida.
+Flujos alternativos | • Verificación por llamado telefónico: el Delegado registra el resultado en lugar de la imagen. • Evidencia rechazada: el sistema notifica al funcionario (componente Notificaciones) para que la corrija.
+Postcondiciones | Evidencia validada o rechazada.
+Requerimientos | RF-11
+
+TABLE 36
+CU-7.1 · Generar informe de gestión
+Caso de uso general | G7 Generar informes de gestión
+Actores | Delegado
+Descripción | Consolida la información del período en un informe.
+Precondiciones | Sesión iniciada con rol Delegado.
+Flujo principal | 1. El Delegado accede a “Informes”. 2. Selecciona período y alcance (funcionario, cargo o delegación). 3. El sistema consolida los datos. 4. El sistema muestra una vista previa del informe.
+Flujos alternativos | • Sin datos para los filtros elegidos: el sistema informa y no genera el informe.
+Postcondiciones | Informe generado.
+Requerimientos | RF-21
+
+TABLE 37
+CU-7.2 · Exportar informe a PDF o Excel
+Caso de uso general | G7 Generar informes de gestión
+Actores | Delegado
+Descripción | Descarga el informe generado en un formato compartible.
+Precondiciones | Existe un informe generado (CU-7.1).
+Flujo principal | 1. El Delegado elige el formato (PDF o Excel). 2. El sistema genera el archivo. 3. El sistema entrega el archivo para su descarga.
+Flujos alternativos | • Error en la generación: el sistema informa y permite reintentar.
+Postcondiciones | Archivo descargado.
+Requerimientos | RF-22
+
+TABLE 38
+CU-8.1 · Gestionar usuarios y cargos
+Caso de uso general | G8 Administrar usuarios y cargos
+Actores | Administrador
+Descripción | Permite crear, editar y desactivar usuarios y asignarles delegación, cargo y rol.
+Precondiciones | Sesión iniciada con rol Administrador.
+Flujo principal | 1. El Administrador accede a “Usuarios”. 2. Selecciona crear o editar un usuario. 3. Ingresa los datos y asigna delegación, cargo y rol. 4. El sistema valida y guarda.
+Flujos alternativos | • Usuario duplicado: el sistema lo informa. • Un usuario con registros no se elimina: solo se desactiva.
+Postcondiciones | Usuario creado, modificado o desactivado.
+Requerimientos | RF-02
+
+TABLE 39
+CU-9.1 · Configurar ítems, ponderadores y metas
+Caso de uso general | G9 Configurar parámetros de medición
+Actores | Administrador
+Descripción | Define qué se mide a cada cargo, con qué peso y con qué meta trimestral.
+Precondiciones | Sesión iniciada con rol Administrador; el cargo existe.
+Flujo principal | 1. El Administrador selecciona un cargo. 2. Agrega o edita ítems a medir. 3. Define el ponderador y la meta trimestral de cada ítem. 4. El sistema valida que los ponderadores sumen 100 %. 5. El sistema guarda la configuración y su fecha.
+Flujos alternativos | • Ponderadores que no suman 100 %: el sistema rechaza el cambio. • Cambio en un período en curso: el sistema advierte y registra el cambio en auditoría.
+Postcondiciones | Configuración del cargo actualizada.
+Requerimientos | RF-03
+
+TABLE 40
+CU-9.2 · Definir período de medición
+Caso de uso general | G9 Configurar parámetros de medición
+Actores | Administrador
+Descripción | Establece el período (trimestre) sobre el que se calcula el avance esperado.
+Precondiciones | Sesión iniciada con rol Administrador.
+Flujo principal | 1. El Administrador ingresa fecha de inicio y de término. 2. El sistema calcula los días totales y el porcentaje diario esperado. 3. El Administrador confirma.
+Flujos alternativos | • Período que se superpone con otro: el sistema lo rechaza.
+Postcondiciones | Período de medición definido.
+Requerimientos | RF-04
+
+TABLE 41
+CU-9.3 · Administrar catálogo de tipos y subtipos de atención
+Caso de uso general | G9 Configurar parámetros de medición
+Actores | Administrador
+Descripción | Mantiene el catálogo de servicios (tipos y subtipos de atención) que el Gestor Social utiliza al registrar una atención social.
+Precondiciones | Sesión iniciada con rol Administrador.
+Flujo principal | 1. El Administrador accede a “Catálogo de atenciones”. 2. Selecciona crear, editar o desactivar un tipo o subtipo de atención. 3. Ingresa el nombre y, si es un subtipo, el tipo al que pertenece. 4. El sistema valida que no exista duplicado y guarda el cambio con usuario y fecha.
+Flujos alternativos | • Tipo o subtipo duplicado: el sistema lo informa y no guarda. • Tipo o subtipo usado en atenciones registradas: no se elimina, solo se desactiva.
+Postcondiciones | Catálogo de atenciones actualizado.
+Requerimientos | RF-03, RF-06
+
+TABLE 42
+Clase | Entidad del MER | Responsabilidad | Casos de uso
+Funcionario | Funcionarios | Persona que usa el sistema; pertenece a una delegación, tiene un cargo y uno o más roles. | CU-1.1, CU-8.1
+Rol | Rol / Funcionario_rol | Define los permisos de acceso (Funcionario, Delegado, Administrador). | CU-1.1, CU-8.1
+Cargo | Cargo | Cargo medido; determina las metas que se exigen al funcionario. | CU-8.1, CU-9.1
+Delegacion | Delegacion | Unidad territorial cuyo equipo es medido. | CU-5.2
+Medicion | Medicion | Ítem a medir (servicio e ítem medible); clasifica actividades, compromisos y metas. | CU-9.1, CU-2.1
+Meta | Meta | Valor objetivo y ponderador de un ítem para un cargo en un período. | CU-9.1, CU-4.1
+Periodo | Periodo | Período de medición con días computables, umbral mínimo, máximo computable y estado del semáforo. | CU-9.2, CU-5.1
+Actividad | Actividad | Registro diario de la gestión de un funcionario, asociado a un ítem y opcionalmente a un compromiso. | CU-2.1, CU-4.1
+Evidencia | Evidencia | Imagen verificadora de una actividad, con su estado de validación y verificador. | CU-2.2, CU-6.1
+Compromiso | Compromiso | Compromiso del tubo de trabajo, con estado, fecha y solicitante. | CU-3.1, CU-3.2, CU-3.3
+Auditoria | Auditoria | Registro de eventos: quién modificó qué dato y cuándo. | RNF-04
+
+TABLE 43
+Asociación | Multiplicidad | Llave del MER
+Delegacion pertenece Funcionario | 1 a 0..* | Funcionarios.id_delegacion
+Cargo se asigna a Funcionario | 1 a 0..* | Funcionarios.id_cargo
+Funcionario tiene Rol | 0..  a 1.. | Funcionario_rol (tabla intermedia)
+Funcionario registra Actividad | 1 a 0..* | Actividad.id_funcionario
+Medicion categoriza Actividad | 1 a 0..* | Actividad.id_medicion
+Compromiso anota Actividad | 0..1 a 0..* | Actividad.id_compromiso
+Actividad genera Evidencia | 1 a 0..* | Evidencia.id_actividad
+Funcionario valida Evidencia | 0..1 a 0..* | Evidencia.id_verificador
+Funcionario crea Compromiso | 1 a 0..* | Compromiso.id_funcionario
+Medicion relaciona Compromiso | 1 a 0..* | Compromiso.id_medicion
+Cargo requiere Meta | 1 a 0..* | Meta.id_cargo
+Medicion solicita Meta | 1 a 0..* | Meta.id_medicion
+Periodo analiza Meta | 1 a 0..* | Meta.id_periodo
+Funcionario genera Auditoria | 1 a 0..* | Auditoria.id_funcionario
+
+TABLE 44
+Componente | Responsabilidad | Requerimientos
+Interfaz de acceso / Autenticación y roles | Inicio de sesión y control de permisos según el rol. | RF-01 · RNF-03
+Interfaz de actividades y evidencias / Actividades y atenciones / Evidencias | Registro de actividades y atenciones sociales, código único, carga y validación de imágenes verificadoras. | RF-05, 06, 07, 09, 10, 11 · RNF-07, 11
+Interfaz del tubo de trabajo / Tubo de trabajo | Registro, estado y consulta de compromisos de la agenda colectiva; genera las alertas de vencimiento a través de Notificaciones. | RF-12, 13, 14, 15
+Dashboard: semáforo y resumen / Cálculo de cumplimiento | Cálculo de avance, cumplimiento ponderado y tubo; semáforo diario, resumen de delegación y reconocimientos o reclamos. Es utilizado por Actividades y atenciones, Tubo de trabajo, Informes y el Dashboard. | RF-08, 16, 17, 18, 19, 20
+Interfaz de informes / Informes | Consolidación de datos y exportación a PDF y Excel. | RF-21, 22
+Interfaz de administración / Administración | Usuarios, cargos, ítems, ponderadores, metas y períodos de medición. | RF-02, 03, 04 · RNF-08
+Auditoría | Registro de quién creó o modificó cada dato y cuándo, sin eliminar registros. Es utilizado por Administración, Evidencias, Actividades y atenciones y Tubo de trabajo. | RNF-04, 05
+Notificaciones | Avisos a los usuarios: rechazo de una evidencia y compromisos próximos a vencer o vencidos. | RF-11, 15
+Acceso a datos, base de datos relacional y almacén de imágenes | Persistencia de la información y de las evidencias, con acceso concurrente y respaldo. | RNF-01, 02, 09, 10
+
+TABLE 45
+Nodo o artefacto | Tipo | Función
+Client Browser (PC / Mobile) | «device» | Navegador del usuario; accede al sistema por HTTPS y captura fotografías de evidencias desde el celular.
+Admin PC (Terminal / Browser) | «device» | Equipo del administrador; usa HTTPS para la aplicación y SSH para la administración del servidor.
+AWS EC2 Server (Amazon Linux) | «device» | Servidor que aloja todos los componentes de ejecución.
+Nginx Web Server | Servidor web | Recibe las peticiones HTTPS y las reenvía como proxy inverso.
+Gunicorn WSGI Server | «execution environment» | Ejecuta la aplicación Python y atiende las peticiones reenviadas por Nginx.
+Django Code | «artifact» | Código de la aplicación: API REST con los módulos funcionales del sistema.
+MariaDB Server | «execution environment» | Base de datos relacional con la información del sistema (puerto 3306).
+
+TABLE 46
+Conexión | Protocolo y puerto | Descripción
+Client Browser → Nginx | HTTPS (443) | Acceso cifrado de los usuarios al sistema.
+Admin PC → Nginx | HTTPS (443) | Acceso del administrador a la aplicación.
+Admin PC → EC2 | SSH (22) | Administración remota del servidor.
+Nginx → Gunicorn | Proxy inverso | Reenvío de peticiones a la aplicación.
+Django → MariaDB | TCP (3306) | Consultas y escritura de datos.
+
+TABLE 47
+Wireframe | Pantalla | Requerimiento funcional | Épica | Caso de uso de alto nivel | Caso de uso específico
+WF-01 | Nueva  actividad  | RF-05 (apoyado por RF-09 y RF-10) | E2 Registro de la gestión diaria | G2 Registrar actividades | CU-2.1 Registrar actividad diaria (extendido por CU-2.2)
+WF-02 | Tubo de trabajo (agenda colectiva) | RF-14 (apoyado por RF-12 y RF-13) | E3 Seguimiento de compromisos | G3 Gestionar tubo de trabajo | CU-3.3 Consultar agenda colectiva (con CU-3.1 y CU-3.2)
+WF-03 | Semáforo de avance diario | RF-18 | E4 Medición del cumplimiento | G5 Monitorear cumplimiento de la delegación | CU-5.1 Consultar semáforo de avance diario
+
+TABLE 48
+Término | Definición
+SGR | Seguimiento de Gestión por Resultados; modelo de medición de la gestión de la delegación.
+Delegación | Unidad territorial de la municipalidad cuyo equipo es medido.
+Tubo de trabajo | Agenda colectiva donde se registran los compromisos futuros y su estado.
+Semáforo | Indicador de color que compara el avance logrado con el esperado al día.
+Ponderador | Porcentaje de valor que se asigna a un ítem dentro de la medición.
+Meta del trimestre | Cantidad de atenciones o actividades esperadas en el período.
+Cumplimiento ponderado | Resultado de multiplicar el porcentaje de cumplimiento de un ítem por su ponderador.
+Verificador | Código e imagen que respaldan la realización de una actividad.
+Épica | Conjunto grande de funcionalidades relacionadas que se divide en historias de usuario.
+Historia de usuario (HU) | Descripción breve de una necesidad desde el punto de vista del usuario.
+Punto de dificultad (SP) | Unidad relativa para estimar el esfuerzo de una historia de usuario (story point).
+Product Backlog | Lista priorizada de las historias de usuario del producto.
+Sprint | Iteración de duración fija en Scrum que produce un incremento del producto.
+Caso de uso | Descripción de una interacción entre un actor y el sistema para lograr un objetivo.
+Wireframe | Esquema de baja fidelidad de una pantalla.
+UML | Lenguaje unificado de modelado utilizado para diagramar el diseño del software.
+MER | Modelo entidad-relación; representa las entidades de datos y sus relaciones.
+API REST | Interfaz de programación que expone las funciones del servidor mediante peticiones HTTP.
+AWS EC2 | Servicio de servidores virtuales de Amazon Web Services donde se aloja el sistema.
+Nginx | Servidor web que recibe las peticiones de los usuarios y las reenvía a la aplicación (proxy inverso).
+Gunicorn | Servidor WSGI que ejecuta aplicaciones web escritas en Python.
+Django | Framework de desarrollo web en Python con el que se construye la aplicación.
+MariaDB | Sistema de gestión de bases de datos relacionales utilizado por el sistema.
+HTTPS / SSH | Protocolos de comunicación segura: el primero para el acceso web y el segundo para la administración remota del servidor.

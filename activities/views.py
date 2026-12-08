@@ -3,6 +3,7 @@ import mimetypes
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -18,7 +19,7 @@ from .forms import (
     EvidenceValidationForm,
 )
 from django.views.generic import TemplateView
-from django.db.models import Exists, OuterRef, Sum
+from django.db.models import BooleanField, Case, Exists, F, OuterRef, Subquery, Sum, Value, When
 from core.exports import excel_response
 from core.lists import ListControlsMixin, apply_list_sort, search_queryset
 from personal.models import Delegation, Functionary
@@ -68,6 +69,9 @@ class ActivityListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaff
             'functionary__delegation',
             'measuring',
         )
+        validity = self.request.GET.get('validity', '')
+        if validity in dict(Activity.STATE_CHOICES):
+            queryset = queryset.filter(state_validity=validity, deleted_at__isnull=True)
         self.periods = Period.objects.filter(
             deleted_at__isnull=True,
         ).order_by('-start_date', '-pk')
@@ -159,9 +163,9 @@ class ActivityListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaff
         context['selected_date_from'] = self.request.GET.get('date_from', '')
         context['selected_date_to'] = self.request.GET.get('date_to', '')
         context['view_mode'] = (
-            'kanban'
-            if self.request.GET.get('view') == 'kanban'
-            else 'table'
+            'table'
+            if self.request.GET.get('view') == 'table'
+            else 'kanban'
         )
         view_params = self.request.GET.copy()
         for key in ('page', 'view', 'export'):
@@ -309,16 +313,36 @@ class EvidenceListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaff
         'za': ('-name', '-pk'),
     }
 
+    def get_paginate_by(self, queryset):
+        return super().get_paginate_by(queryset) if self.request.GET.get('view') == 'table' else None
+
+    def get_evidence_order(self):
+        # Keep existing sort links usable while accepting only known criteria.
+        legacy = self.request.GET.get('sort', '')
+        date_order = self.request.GET.get('orden_fecha', 'antiguas' if legacy == 'oldest' else 'recientes')
+        name_order = self.request.GET.get('orden_nombre', legacy if legacy in ('az', 'za') else '')
+        return (
+            date_order if date_order in ('recientes', 'antiguas') else 'recientes',
+            name_order if name_order in ('az', 'za') else '',
+        )
+
     def get_queryset(self):
         latest_evidence = Evidence.objects.filter(
             activity_id=OuterRef('activity_id'),
         ).order_by('-created_at', '-pk')
         queryset = get_evidence_scope(self.request.user).annotate(
-            is_latest=Exists(latest_evidence.filter(pk=OuterRef('pk'))),
+            latest_evidence_id=Subquery(latest_evidence.values('pk')[:1]),
+        ).annotate(
+            is_latest=Case(
+                When(pk=F('latest_evidence_id'), then=Value(True)),
+                default=Value(False), output_field=BooleanField(),
+            ),
         ).select_related(
             'activity',
+            'activity__functionary',
             'functionary',
             'functionary__delegation',
+            'functionary__position',
         )
         queryset = search_queryset(
             queryset,
@@ -330,8 +354,75 @@ class EvidenceListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaff
             'functionary__names',
             'functionary__lastnames',
         )
-        queryset = queryset.order_by(*self.ordering)
-        return apply_list_sort(queryset, self.request, self.sort_fields)
+        if self.request.GET.get('view') == 'table':
+            state = self.request.GET.get('state', '')
+            if state in (Evidence.Validity.PENDING, Evidence.Validity.APPROVED):
+                queryset = queryset.filter(is_latest=True, validity_state=state)
+        date_order, name_order = self.get_evidence_order()
+        ordering = []
+        if name_order:
+            ordering.append('name' if name_order == 'az' else '-name')
+        ordering.extend(('created_at', 'pk') if date_order == 'antiguas' else ('-created_at', '-pk'))
+        return queryset.order_by(*ordering)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['view_mode'] = 'table' if self.request.GET.get('view') == 'table' else 'kanban'
+        context['date_order'], context['name_order'] = self.get_evidence_order()
+        state = self.request.GET.get('state', '')
+        context['selected_state'] = state if state in ('PENDING', 'APPROVED') else ''
+        functionary = getattr(self.request.user, 'functionary', None)
+        context['can_review_evidence'] = (
+            self.request.user.is_staff or self.request.user.is_superuser
+            or (functionary is not None and functionary.is_verifier)
+        )
+        context['can_review_own_evidence'] = (
+            self.request.user.is_staff or self.request.user.is_superuser
+            or (functionary is not None and functionary.is_admin)
+        )
+        context['reviewer_functionary_id'] = functionary.pk if functionary else None
+        params = self.request.GET.copy()
+        for key in ('page', 'pending_page', 'approved_page', 'export', 'sort'):
+            params.pop(key, None)
+        params['orden_fecha'] = context['date_order']
+        params['orden_nombre'] = context['name_order']
+        context['evidence_filter_params'] = params.urlencode()
+        controls = []
+        for key, value, label, icon in (
+            ('orden_fecha', 'recientes', 'Más recientes', 'sort-down'),
+            ('orden_fecha', 'antiguas', 'Más antiguas', 'sort-up'),
+            ('orden_nombre', 'az', 'A–Z', 'sort-alpha-down'),
+            ('orden_nombre', 'za', 'Z–A', 'sort-alpha-up'),
+        ):
+            active = params.get(key) == value
+            control_params = params.copy()
+            control_params[key] = '' if key == 'orden_nombre' and active else value
+            controls.append(dict(key=key, value=value, label=label, icon=icon,
+                                 active=active, query=control_params.urlencode()))
+        context['evidence_order_controls'] = controls
+        switch_params = params.copy()
+        switch_params.pop('view', None)
+        context['evidence_view_params'] = switch_params.urlencode()
+        if context['view_mode'] == 'kanban':
+            columns = []
+            for key, state, label in (
+                ('pending', Evidence.Validity.PENDING, 'Pendientes de revisión'),
+                ('approved', Evidence.Validity.APPROVED, 'Aprobadas'),
+            ):
+                page_key = f'{key}_page'
+                paginator = Paginator(self.object_list.filter(is_latest=True, validity_state=state), 10)
+                page = paginator.get_page(self.request.GET.get(page_key))
+                column = dict(key=key, label=label, page=page, count=paginator.count)
+                for direction in ('next', 'previous'):
+                    if getattr(page, f'has_{direction}')():
+                        page_params = self.request.GET.copy()
+                        page_params.pop('export', None)
+                        page_params[page_key] = getattr(page, f'{direction}_page_number')()
+                        column[f'{direction}_query'] = page_params.urlencode()
+                columns.append(column)
+            context['evidence_columns'] = columns
+            context['history_count'] = self.object_list.count() - sum(column['count'] for column in columns)
+        return context
 
     def render_to_response(self, context, **response_kwargs):
         if self.request.GET.get('export') == 'xlsx':

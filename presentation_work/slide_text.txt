@@ -1,0 +1,1057 @@
+SLIDE 1
+
+PRESENTACIÓN DE PROYECTO
+
+
+Ingeniería de Software · Alan Rodríguez y Lukas Villagra
+01
+
+SGR
+Seguimiento de
+Gestión por
+Resultados
+
+Delegación Rural
+Municipalidad de
+La Serena
+Sistema de Gestión
+Municipalidad La Serena
+Requerimientos, metodología, calidad,
+seguridad y casos de uso en el prototipo
+Alan Rodríguez  ·  Lukas Villagra
+Asignatura: Ingeniería de Software
+Profesor: Francisco Caiceo
+
+SLIDE 2
+
+RUTA DE LA PRESENTACIÓN
+Los cinco puntos de la evaluación
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+02
+
+Punto solicitado
+
+Cómo se presenta
+
+1. Requerimientos funcionales y no funcionales
+
+RF y RNF identificados; reglas de negocio y criterios de verificación.
+
+2. Metodología tradicional y/o Scrum
+
+Selección de Scrum, backlog, seis sprints y ejemplo de aplicación.
+
+3. Estándares de calidad
+
+Modelo ISO/IEC 25010, trazabilidad y definición de terminado.
+
+4. Estándares de seguridad
+
+Controles del código, referencia OWASP ASVS y verificaciones pendientes.
+
+5. Casos de uso reflejados en el prototipo
+
+Diagramas originales junto a pantallas y relaciones CU → RF → interfaz.
+
+SLIDE 3
+
+CONTEXTO Y ALCANCE
+De la matriz de planillas a una gestión centralizada
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+03
+
+
+Situación inicial
+Registro manual en planillas.
+Seguimiento disperso de actividades, compromisos y verificadores.
+
+
+Respuesta del sistema
+Aplicación web para registrar, consultar, validar evidencias y medir la gestión de la delegación.
+
+
+Resultado esperado
+Información trazable por funcionario y período; apoyo al control y a los informes municipales.
+
+Alcance: aplicación web responsive · sin integración con otros sistemas ni aplicación móvil nativa.
+
+SLIDE 4
+
+CASOS DE USO · VISIÓN GENERAL
+Actores y casos de uso del sistema
+Nueve casos de uso generales y 18 casos de uso específicos conservan la numeración del Word.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+04
+
+
+Funcionario
+G1 Acceso · G2 Actividades · G3 Tubo · G4 Cumplimiento personal
+
+
+Delegado
+G3 Tubo · G5 Monitoreo · G6 Evidencias · G7 Informes
+
+
+Administrador
+G8 Usuarios y cargos · G9 Parámetros; acceso mediante G1
+
+SLIDE 5
+
+PROTOTIPO Y REQUERIMIENTOS
+Trazabilidad entre requisitos, casos de uso y pantallas
+Los códigos originales permiten identificar cada función durante la demostración.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+05
+
+Grupo
+
+Requisitos del Word
+
+Casos de uso
+
+Evidencia en el Word
+
+Acceso
+
+RF-01
+
+CU-1.1
+
+Diagrama G1; sin captura de inicio de sesión
+
+Gestión diaria
+
+RF-05, 06, 07, 09, 10
+
+CU-2.1 a CU-2.3
+
+Captura de actividades + diagrama G2
+
+Tubo de trabajo
+
+RF-12 a RF-15
+
+CU-3.1 a CU-3.3
+
+Captura de agenda + diagrama G3
+
+Cumplimiento
+
+RF-08, 16 a 20
+
+CU-4.1; CU-5.1 a 5.3
+
+Diagrama G4/G5; indicador del tubo
+
+Evidencias e informes
+
+RF-11, 21, 22
+
+CU-6.1; CU-7.1 y 7.2
+
+Diagrama G6/G7; estado en actividades
+
+Administración
+
+RF-02, 03, 04
+
+CU-8.1; CU-9.1 a 9.3
+
+Captura de ponderaciones + G8/G9
+
+CU-9.3 también apoya RF-06: el catálogo de tipos y subtipos se utiliza al registrar atenciones.
+
+SLIDE 6
+
+PROTOTIPO Y REQUERIMIENTOS
+G1 · Autenticarse y acceder según el rol
+RF-01 → CU-1.1 Iniciar sesión
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+06
+
+
+Flujo del caso de uso
+1. Ingresar credenciales.
+2. Validar usuario activo.
+3. Identificar rol y cargo.
+4. Mostrar funciones autorizadas.
+
+Código: LoginRequiredMixin y control por roles · no hay captura del login en el Word.
+
+SLIDE 7
+
+PROTOTIPO Y REQUERIMIENTOS
+G2 · Registrar actividades diarias
+RF-05, RF-07 y RF-09 → CU-2.1 · RF-10 → CU-2.2
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+07
+Diseño: actividad con datos de contacto, ítem de medición y extensiones opcionales.
+Pantalla: listado, “Nueva actividad”, ítem, cantidad y estado.
+
+Correspondencia: registrar actividad → clasificar por ítem → adjuntar respaldo → validar.
+
+SLIDE 8
+
+PROTOTIPO Y REQUERIMIENTOS
+En el sistema · Actividades diarias
+Captura original del Word: los números señalan los elementos que debe reconocer el profesor.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+08
+
+1
+
+2
+
+3
+
+
+1 · Registrar
+“Nueva actividad”
+CU-2.1 · RF-05
+
+
+2 · Clasificar
+Ítem y cantidad
+CU-2.1 · RF-05
+
+
+3 · Revisar estado
+Pendiente / Validado
+Apoya CU-6.1 · RF-11
+
+SLIDE 9
+
+PROTOTIPO Y REQUERIMIENTOS
+G2 · Atención social y evidencia verificadora
+RF-06 → CU-2.3 · RF-09 y RF-10 → CU-2.2 · RF-11 → CU-6.1
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+09
+
+01
+Registrar atención
+Tipo, subtipo, nombre, RUT y teléfono del vecino.
+
+02
+Agregar gestiones
+Hasta tres gestiones sucesivas según la ficha del Word.
+
+03
+Adjuntar evidencia
+Fotografía asociada al código; validar formato y tamaño.
+
+04
+Revisar respaldo
+El Delegado acepta o rechaza; solo lo validado aporta al logro.
+Dependencia: CU-9.3 prepara el catálogo utilizado por CU-2.3. CU-2.2 extiende el registro cuando se adjunta una imagen.
+
+Flujo documentado y relacionado con G2/G6 · el Word no incluye capturas específicas de atención o carga.
+
+SLIDE 10
+
+PROTOTIPO Y REQUERIMIENTOS
+G3 · Gestionar el tubo de trabajo
+RF-12 → CU-3.1 · RF-13 y RF-16 → CU-3.2 · RF-14 y RF-15 → CU-3.3
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+10
+
+
+Del compromiso al seguimiento
+Registrar responsable, fecha y territorio.
+Actualizar el estado y los avances.
+Consultar filtros y alertas de plazo.
+Revisar el cumplimiento del tubo.
+
+Estados del Word: Ingresado → Pendiente → En proceso → Realizado.
+
+SLIDE 11
+
+PROTOTIPO Y REQUERIMIENTOS
+En el sistema · Agenda colectiva
+Recorte de la captura original del Word para ampliar los controles y las primeras filas.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+11
+
+1
+
+2
+
+3
+
+4
+1  Nuevo compromiso
+CU-3.1 · RF-12
+
+2  Filtros de consulta
+CU-3.3 · RF-14
+
+3  Edición y estado
+CU-3.2 · RF-13
+
+4  Indicadores
+RF-15 y RF-16
+
+La captura muestra 3 pendientes y 0 vencidos; no demuestra el comportamiento con un vencimiento real.
+
+SLIDE 12
+
+PROTOTIPO Y REQUERIMIENTOS
+G4 y G5 · Medir y monitorear el cumplimiento
+RF-08, RF-16, RF-17, RF-18, RF-19 y RF-20
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+12
+
+Caso de uso
+
+Resultado esperado
+
+CU-4.1
+
+Cumplimiento personal por ítem y total.
+
+CU-5.1
+
+Semáforo: avance logrado frente al esperado al día.
+
+CU-5.2
+
+Resumen de la delegación y cumplimiento del tubo.
+
+CU-5.3
+
+Felicitaciones y reclamos que ajustan el puntaje.
+Reglas: meta trimestral, ponderación y mínimo de 80 % definidos en el informe.
+
+SLIDE 13
+
+PROTOTIPO Y REQUERIMIENTOS
+G6 y G7 · Verificar evidencias y generar informes
+RF-11 → CU-6.1 · RF-21 → CU-7.1 · RF-22 → CU-7.2
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+13
+
+
+Verificar evidencias
+Aceptar o rechazar con observaciones. La validación habilita el punto de logro.
+
+
+Informar y exportar
+Elegir período y alcance; consolidar datos; exportar a PDF o Excel como extensión del informe.
+
+El Word aporta el diagrama y las fichas; no contiene capturas de validación ni de exportación.
+
+SLIDE 14
+
+PROTOTIPO Y REQUERIMIENTOS
+G8 y G9 · Administrar y configurar el sistema
+RF-02 → CU-8.1 · RF-03 → CU-9.1 · RF-04 → CU-9.2 · RF-03/06 → CU-9.3
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+14
+
+
+G8 · Usuarios y cargos
+Crear, editar y desactivar; asignar delegación, cargo y rol. Se relaciona con “Funcionarios” en el menú.
+
+
+G9 · Parámetros de medición
+Configurar ítems, metas, ponderadores y períodos. Administrar el catálogo de atenciones. La pantalla disponible corresponde a ponderaciones.
+
+SLIDE 15
+
+PROTOTIPO Y REQUERIMIENTOS
+En el sistema · Ponderaciones por cargo
+Correspondencia corregida: esta captura refleja CU-9.1 y CU-9.2; RF-03 y RF-04.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+15
+Nueva meta
+Configurar objetivo e ítem.
+
+Nuevo período
+Definir fechas de medición.
+
+Regla visible
+Total 40 % y aviso: la suma no llega al 100 %.
+
+La alerta demuestra detección de una configuración incompleta; falta comprobar el bloqueo exigido por CU-9.1.
+
+SLIDE 16
+
+DEMOSTRACIÓN DEL SISTEMA
+Un recorrido que conecta el modelo con el prototipo
+Secuencia sugerida para la exposición; verificar cada transición durante la demostración.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+16
+
+01
+Configurar
+Administrador: cargo, meta, ponderador y período.
+CU-9.1 / CU-9.2
+
+02
+Registrar
+Funcionario: actividad, ítem y evidencia opcional.
+CU-2.1 / CU-2.2
+
+03
+Dar seguimiento
+Compromiso con responsable, fecha y estado.
+CU-3.1 / CU-3.2
+
+04
+Medir e informar
+Delegado: validación, cumplimiento e informe.
+CU-6.1 / CU-5.2 / CU-7.1
+
+Tres pantallas documentadas: Actividades → Tubo de trabajo → Ponderaciones por cargo.
+
+SLIDE 17
+
+METODOLOGÍA DEL PROYECTO
+Scrum como metodología seleccionada
+El informe elige un desarrollo iterativo e incremental frente a una matriz que cambia con frecuencia.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+17
+
+
+Por qué Scrum
+Requisitos que evolucionan.
+Incrementos por módulos.
+Revisión frecuente con el representante municipal.
+
+
+Artefactos del proyecto
+7 épicas.
+21 historias de usuario.
+109 puntos de historia.
+418 horas estimadas.
+
+
+Documentación de apoyo
+Requisitos y fichas CU.
+Diagramas UML.
+Plan de sprints y wireframes.
+Trazabilidad de entregables.
+
+La documentación apoya Scrum; el informe no selecciona Cascada como metodología de ejecución.
+
+SLIDE 18
+
+METODOLOGÍA · PLANIFICACIÓN
+Plan de seis sprints de dos semanas
+Distribución original del informe: 12 semanas planificadas, 109 SP y 418 horas estimadas.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+18
+
+Sprint
+
+Incremento planificado
+
+Historias de usuario
+
+SP
+
+Horas
+
+1
+
+Base, acceso y configuración
+
+HU-01, 18, 19, 20
+
+19
+
+83
+
+2
+
+Actividades, código y evidencias
+
+HU-21, 02, 03, 04
+
+19
+
+77
+
+3
+
+Atenciones, validación y tubo I
+
+HU-05, 15, 06, 07
+
+21
+
+83
+
+4
+
+Tubo II y cumplimiento personal
+
+HU-08, 09, 11, 10
+
+21
+
+75
+
+5
+
+Semáforo, resumen y reconocimientos
+
+HU-12, 13, 14
+
+16
+
+59
+
+6
+
+Informes y aceptación
+
+HU-16, 17
+
+13
+
+41
+
+Dependencias: catálogo → atención · compromiso → cálculo del tubo · informe → exportación.
+
+SLIDE 19
+
+METODOLOGÍA · EJEMPLO DE TRABAJO
+Aplicación de Scrum en una historia del proyecto
+HU-06: registrar un compromiso · 5 SP · RF-12 · CU-3.1
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+19
+
+Momento
+
+Aplicación concreta
+
+Planificación
+
+Seleccionar la historia y sus tareas: modelo, lógica, formulario y pruebas.
+
+Desarrollo y seguimiento
+
+Construir el registro con responsable y fecha; revisar avances e impedimentos.
+
+Revisión
+
+Demostrar “Nuevo compromiso” y verificar que aparece en la agenda colectiva.
+
+Retrospectiva
+
+Identificar errores de fechas o validación y ajustar el trabajo del siguiente sprint.
+Equipo de esta presentación: Alan Rodríguez y Lukas Villagra. Desarrollo y pruebas compartidos; facilitación rotativa propuesta.
+
+SLIDE 20
+
+ESTÁNDARES DE CALIDAD
+Aplicación de criterios de calidad al producto
+ISO/IEC 25010 como referencia para definir atributos y criterios verificables; sin atribuir certificación.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+20
+
+Criterio de calidad
+
+Aplicación en el proyecto
+
+Evidencia / validación
+
+Adecuación funcional
+
+Conservar RF → HU → CU → pantalla.
+
+Diagramas y matriz de trazabilidad.
+
+Interacción y uso
+
+Listas, filtros y mensajes comprensibles.
+
+Capturas de agenda y ponderaciones.
+
+Fiabilidad e integridad
+
+Preservar datos e historial; respaldar.
+
+RNF-01 y RNF-05: comprobar operación.
+
+Eficiencia y compatibilidad
+
+Respuesta ágil en navegador y móvil.
+
+RNF-02 y RNF-07: medir y probar.
+
+Seguridad y mantenibilidad
+
+Roles, validaciones y módulos separados.
+
+Código Django y revisiones de cambios.
+
+SLIDE 21
+
+ESTÁNDARES DE CALIDAD · VERIFICACIÓN
+Calidad en el desarrollo y en la gestión
+Definición de terminado propuesta: revisión, aceptación, pruebas y demostración del incremento.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+21
+
+Escenario
+
+Resultado que debe verificarse
+
+Vínculo
+
+Datos obligatorios vacíos
+
+Impedir guardar y explicar el error.
+
+RF-05 · CU-2.1
+
+Ponderadores suman 40 %
+
+Advertir y comprobar la restricción de guardado.
+
+RF-03 · CU-9.1
+
+Evidencia rechazada
+
+No aportar logro y conservar la observación.
+
+RF-11 · CU-6.1
+
+Usuario sin rol autorizado
+
+Denegar la acción también al acceder por URL.
+
+RNF-03 · RF-01
+
+Filtro sin resultados
+
+Mostrar estado vacío sin producir errores.
+
+RF-14 · CU-3.3
+
+Gestión: versionar cambios, mantener trazabilidad y registrar decisiones y defectos por sprint.
+
+SLIDE 22
+
+REQUERIMIENTOS NO FUNCIONALES
+Requerimientos no funcionales · Operación y uso
+Se conservan los identificadores RNF del informe y se indica cómo comprobarlos.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+22
+
+RNF
+
+Exigencia del informe
+
+Cómo se aplica o valida
+
+RNF-01
+
+Disponibilidad ≥ 99 % en horario laboral, propuesta.
+
+Monitoreo y registro de interrupciones; falta medición.
+
+RNF-02
+
+Carga < 3 s con hasta 50 usuarios, propuesta.
+
+Prueba de carga; falta resultado cuantitativo.
+
+RNF-06
+
+Interfaz conocida, listas y validaciones.
+
+Filtros y alerta visibles en las capturas.
+
+RNF-07
+
+Navegadores actuales y dispositivos móviles.
+
+Diseño web responsive; probar tamaños y carga móvil.
+
+RNF-08
+
+Parámetros modificables sin cambiar código.
+
+Ponderaciones: botones de nueva meta y período.
+
+RNF-09
+
+Trabajo simultáneo y cambios inmediatos.
+
+Verificar edición concurrente y actualización en sesiones.
+
+SLIDE 23
+
+REQUERIMIENTOS NO FUNCIONALES
+Requerimientos no funcionales · Datos y protección
+Una pantalla demuestra controles visibles; la protección y la integridad requieren pruebas adicionales.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+23
+
+RNF
+
+Exigencia del informe
+
+Evidencia y verificación
+
+RNF-03
+
+Autenticación, roles, hash de contraseñas y HTTPS.
+
+Autenticación y roles en código; comprobar cifrado en despliegue.
+
+RNF-04
+
+Auditoría de quién modifica cada dato y cuándo.
+
+Modelo de auditoría; comprobar cobertura y registro de eventos.
+
+RNF-05
+
+Anular sin eliminar, conservando el historial.
+
+Revisar todas las operaciones de baja; no acreditado por capturas.
+
+RNF-10
+
+Resguardar RUT, teléfonos y datos de vecinos.
+
+Permisos por rol y minimización; verificar acceso a datos y archivos.
+
+RNF-11
+
+Imágenes JPG/PNG con máximo definido: 5 MB propuestos.
+
+Comprobar formato, contenido y tamaño antes de almacenar.
+
+SLIDE 24
+
+ESTÁNDARES DE SEGURIDAD
+Controles de seguridad en la construcción
+OWASP ASVS como referencia de verificación; controles identificados mediante inspección estática.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+24
+
+Área
+
+Control identificado en el repositorio
+
+Comprobación pendiente
+
+Identidad y acceso
+
+LoginRequiredMixin y control de roles.
+
+Acceso por URL, cuenta inactiva y separación de permisos.
+
+Formularios y sesión
+
+CsrfViewMiddleware y tokens CSRF en formularios.
+
+Rechazo de solicitudes sin token; sesión y cierre de sesión.
+
+Credenciales
+
+Validadores de contraseña y autenticación Django.
+
+Confirmar hash, políticas y bloqueo de intentos de login.
+
+Transporte y despliegue
+
+Opciones HTTPS, cookies seguras y HSTS configurables.
+
+Verificar valores activos y certificado del entorno real.
+
+Archivos y privacidad
+
+Vista de evidencias con autenticación y modelo de auditoría.
+
+Acceso al archivo por rol, tamaño, formato y trazabilidad.
+
+SLIDE 25
+
+CONSTRUCCIÓN DEL SISTEMA
+Arquitectura y despliegue previstos
+El diagrama del informe concreta las responsabilidades de infraestructura y la comunicación entre capas.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+25
+
+
+Aplicación y datos
+Nginx → Gunicorn → Django.
+Persistencia prevista en MariaDB.
+
+
+Aplicación de seguridad
+HTTPS para el navegador.
+SSH para administrar el servidor.
+Acceso restringido y respaldos por verificar.
+
+Infraestructura diseñada en el informe; el diagrama no acredita por sí solo un despliegue en producción.
+
+SLIDE 26
+
+CIERRE DE LA PRESENTACIÓN
+Qué queda demostrado y qué falta validar
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+26
+
+
+Evidencia visual
+Registro de actividades.
+Agenda y filtros.
+Estados e indicadores.
+Metas, períodos y alerta de ponderadores.
+
+
+Coherencia del diseño
+22 RF y 11 RNF.
+9 grupos de casos de uso.
+18 casos específicos.
+Scrum y criterios de calidad y seguridad.
+
+
+Siguiente validación
+Demostrar flujos sin captura.
+Ejecutar pruebas de aceptación, carga y seguridad.
+Registrar resultados y revisión del cliente.
+
+La trazabilidad permite explicar cómo cada necesidad municipal se convierte en una función del sistema.
+
+SLIDE 27
+
+REFERENCIAS
+Fuentes y criterios utilizados
+El informe es la fuente principal de requisitos, diagramas, planificación y capturas.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+27
+Informe proyecto.docx
+Secciones 2.4–2.8, 3 y 4: requisitos, historias, Scrum, UML y figuras del prototipo.
+Scrum Guide · Schwaber y Sutherland (2020)
+Marco de trabajo, eventos, artefactos y definición de terminado.
+ISO/IEC 25010
+El informe cita la edición 2011; se consulta también el modelo de producto de 2023.
+OWASP ASVS 5.0.0
+Referencia para verificar controles técnicos de aplicaciones web.
+Repositorio Django_Back · inspección estática
+Configuración, autenticación, roles, formularios, evidencias y modelo de auditoría.
+
+SLIDE 28
+
+ANEXO · REQUISITOS ORIGINALES
+Requisitos funcionales · RF-01 a RF-06
+Redacción literal del Word; se añade la columna de correspondencia con los casos de uso.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+28
+
+Código
+
+Requerimiento funcional del informe
+
+Caso de uso
+
+RF-01
+
+Autenticar usuarios mediante credenciales y asignar permisos según rol (Funcionario, Delegado, Administrador).
+
+CU-1.1
+
+RF-02
+
+Crear, editar y desactivar usuarios, asignándoles delegación, cargo y rol.
+
+CU-8.1
+
+RF-03
+
+Configurar, por cargo, los ítems a medir con su ponderador y su meta trimestral.
+
+CU-9.1 / 9.3
+
+RF-04
+
+Definir el período de medición (fecha de inicio y término) y calcular días totales y porcentaje diario esperado.
+
+CU-9.2
+
+RF-05
+
+Registrar actividades con fecha, actividad o solicitud, contacto, teléfono e ítem a medir en la ficha personal del funcionario.
+
+CU-2.1
+
+RF-06
+
+Registrar atenciones sociales con tipo, subtipo y datos del usuario (nombre, RUT, teléfono), con hasta tres gestiones sucesivas.
+
+CU-2.3 / 9.3
+
+SLIDE 29
+
+ANEXO · REQUISITOS ORIGINALES
+Requisitos funcionales · RF-07 a RF-12
+Redacción literal del Word; se añade la columna de correspondencia con los casos de uso.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+29
+
+Código
+
+Requerimiento funcional del informe
+
+Caso de uso
+
+RF-07
+
+Indicar en cada registro si requiere visita y si ingresa al tubo de trabajo.
+
+CU-2.1
+
+RF-08
+
+Calcular automáticamente el avance por ítem, el porcentaje de cumplimiento y el cumplimiento ponderado de cada funcionario.
+
+CU-4.1
+
+RF-09
+
+Generar un código único al registrar cada actividad.
+
+CU-2.1 / 2.2
+
+RF-10
+
+Adjuntar una imagen verificadora asociada al código de la actividad.
+
+CU-2.2
+
+RF-11
+
+Validar la evidencia (punto validado) para que la actividad sume el punto de logro.
+
+CU-6.1
+
+RF-12
+
+Registrar compromisos en el tubo de trabajo (fecha de solicitud, solicitante, interno/externo, territorio, responsable, fecha de compromiso y apoyo).
+
+CU-3.1
+
+SLIDE 30
+
+ANEXO · REQUISITOS ORIGINALES
+Requisitos funcionales · RF-13 a RF-17
+Redacción literal del Word; se añade la columna de correspondencia con los casos de uso.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+30
+
+Código
+
+Requerimiento funcional del informe
+
+Caso de uso
+
+RF-13
+
+Actualizar el estado de un compromiso (Ingresado, Pendiente, En proceso, Realizado) y registrar avances u observaciones.
+
+CU-3.2
+
+RF-14
+
+Consultar la agenda colectiva con filtros por responsable, territorio, estado y fechas.
+
+CU-3.3
+
+RF-15
+
+Resaltar los compromisos vencidos o próximos a vencer.
+
+CU-3.3
+
+RF-16
+
+Calcular el porcentaje de cumplimiento del tubo por funcionario y por delegación (mínimo exigido: 80 %) e integrarlo al puntaje.
+
+CU-3.2 / 5.2
+
+RF-17
+
+Mostrar al funcionario su cumplimiento ponderado por ítem y total.
+
+CU-4.1
+
+SLIDE 31
+
+ANEXO · REQUISITOS ORIGINALES
+Requisitos funcionales · RF-18 a RF-22
+Redacción literal del Word; se añade la columna de correspondencia con los casos de uso.
+
+Informe proyecto.docx · elaboración a partir del informe y sus figuras
+31
+
+Código
+
+Requerimiento funcional del informe
+
+Caso de uso
+
+RF-18
+
+Mostrar un semáforo comparando el avance logrado con el avance esperado al día de cada funcionario.
+
+CU-5.1
+
+RF-19
+
+Mostrar el resumen de la delegación: fecha del último ingreso, días desde el último ingreso, cantidad de ingresos y promedio diario.
+
+CU-5.2
+
+RF-20
+
+Registrar felicitaciones (bonificación) y reclamos (penalización) que afecten el cumplimiento ponderado.
+
+CU-5.3
+
+RF-21
+
+Generar informes de gestión por período, funcionario, cargo o delegación.
+
+CU-7.1
+
+RF-22
+
+Exportar los informes a PDF y Excel.
+
+CU-7.2

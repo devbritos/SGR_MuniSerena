@@ -1,0 +1,18 @@
+(() => {
+    const form = document.getElementById('commitment-filters');
+    if (!form || form.dataset.initialized) return;
+    form.dataset.initialized = 'true';
+    ['commitment-period', 'commitment-state', 'commitment-functionary'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => form.requestSubmit());
+    });
+    const dates = form.querySelector('.commitment-date-filter');
+    document.addEventListener('click', event => {
+        if (dates && !dates.contains(event.target)) dates.open = false;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && dates?.open) {
+            dates.open = false;
+            dates.querySelector('summary').focus();
+        }
+    });
+})();

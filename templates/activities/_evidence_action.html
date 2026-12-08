@@ -1,0 +1,9 @@
+{% if e.is_latest and e.validity_state == 'PENDING' %}
+    {% if can_review_evidence %}
+        {% if can_review_own_evidence or reviewer_functionary_id != e.functionary_id %}
+            {% if user|can_visit:'activities:evidence_validate' %}<a href="{% url 'activities:evidence_validate' e.pk %}" class="btn-evidence-validate" aria-label="Validar evidencia: {{ e.name }}" title="Validar evidencia"><i class="bi bi-shield-check" aria-hidden="true"></i> Validar</a>{% endif %}
+        {% else %}<span class="evidence-own-note">No puedes validar tu propia evidencia</span>{% endif %}
+    {% endif %}
+{% elif e.is_latest and e.validity_state == 'APPROVED' %}
+    {% include 'activities/_evidence_status.html' %}
+{% endif %}

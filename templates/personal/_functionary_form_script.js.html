@@ -1,0 +1,40 @@
+(function () {
+    function initialize(scope) {
+        (scope || document).querySelectorAll('[data-functionary-create]').forEach(function (form) {
+            if (form.dataset.roleBound) return;
+            form.dataset.roleBound = '1';
+            const position = form.querySelector('[name=position]');
+            const roles = Array.from(form.querySelectorAll('[name=roles]'));
+            const status = form.querySelector('[data-position-role-status]');
+            let previous = null;
+
+            function selectRole() {
+                if (previous) {
+                    previous.input.checked = previous.checked;
+                    previous.input.disabled = previous.disabled;
+                    previous = null;
+                }
+                const option = position.options[position.selectedIndex];
+                const role = option && roles.find(function (input) {
+                    return input.value === option.dataset.defaultRole;
+                });
+                if (role) {
+                    previous = {input: role, checked: role.checked, disabled: role.disabled};
+                    role.checked = true;
+                    role.disabled = true;
+                    status.textContent = 'Rol asignado por el cargo: ' + option.dataset.defaultRoleLabel + '. Se guardará automáticamente. Puedes añadir otros roles.';
+                } else {
+                    status.textContent = position.value
+                        ? 'Este cargo no tiene un rol por defecto activo. Selecciona los roles que correspondan o configura el rol por defecto en Cargos.'
+                        : 'Elige un cargo para seleccionar automáticamente su rol del sistema.';
+                }
+            }
+            position.addEventListener('change', selectRole);
+            selectRole();
+        });
+    }
+    window.sgrInitializeFunctionaryForms = initialize;
+    document.addEventListener('DOMContentLoaded', function () { initialize(); });
+    document.addEventListener('sgr:page-updated', function () { initialize(); });
+    initialize();
+})();

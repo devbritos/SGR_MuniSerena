@@ -1,8 +1,15 @@
-(function(){function setup(){document.querySelectorAll('[data-goal-setup]').forEach(function(form){
+(function(){function setup(scope){(scope||document).querySelectorAll('[data-goal-setup]').forEach(function(form){
  if(form.dataset.bound)return;form.dataset.bound='1';
  const search=form.querySelector('[data-position-search]'),options=form.querySelector('[data-position-options]'),count=form.querySelector('[data-position-count]');
+ const more=form.querySelector('[data-position-more]'),empty=form.querySelector('[data-position-empty]');let expanded=false;
  function normalize(value){return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
- function filter(){const query=normalize(search.value);let selected=0;options.querySelectorAll('.form-check').forEach(function(row){const input=row.querySelector('input[type=checkbox]');if(input&&input.checked)selected++;row.hidden=!(input&&input.checked)&&!normalize(row.textContent).includes(query);});count.textContent=selected+' cargo(s) seleccionado(s).';}
+ function filter(){
+  const query=normalize(search.value),selected=Array.from(options.querySelectorAll('input[type=checkbox]:checked')),rows=Array.from(options.querySelectorAll('.form-check'));let matches=0;
+  rows.forEach(function(row,index){const input=row.querySelector('input[type=checkbox]'),label=row.querySelector('label'),match=normalize(label?label.textContent:row.textContent).includes(query);if(match)matches++;row.hidden=!(input&&input.checked)&&!(query?match:expanded||index<4);});
+  more.hidden=!!query||rows.length<=4;more.textContent=expanded?'Mostrar menos cargos':'Ver todos los cargos ('+rows.length+')';more.setAttribute('aria-expanded',String(expanded));empty.hidden=!query||matches>0;
+  count.textContent=selected.length?selected.length+' cargo(s) seleccionado(s): '+selected.map(positionName).join(', ')+'.':'Selecciona al menos un cargo. Verás aquí cuáles recibirán esta meta.';
+ }
+ more.addEventListener('click',function(){expanded=!expanded;filter();});
  search.addEventListener('input',filter);options.addEventListener('change',filter);filter();
  const measuring=form.querySelector('[name=measuring]'),unit=form.querySelector('[name=unity]'),target=form.querySelector('[name=target_value]'),explanation=form.querySelector('[data-source-explanation]');let lastAuto=false;
  function source(){const option=measuring.options[measuring.selectedIndex],method=option?option.dataset.source:'';const percentage=method==='COMMITMENTS_DONE'||method==='COMMITMENTS_PENDING',attention=method==='ATTENTIONS_DONE';
@@ -12,4 +19,62 @@
   else{target.removeAttribute('max');target.placeholder='Cantidad que se espera lograr';explanation.textContent='Suma las cantidades de las actividades validadas y con su última evidencia aprobada.';}
  }
  measuring.addEventListener('change',source);source();
-});}document.addEventListener('DOMContentLoaded',setup);document.addEventListener('sgr:page-updated',setup);setup();})();
+ const weight=form.querySelector('[name=weight]'),period=form.querySelector('[name=period]'),active=form.querySelector('[name=validity]'),allocation=form.querySelector('[data-weight-allocation]');
+ const records=JSON.parse(form.querySelector('#goal-weight-data').textContent);
+ const scopeText=form.querySelector('[data-weight-scope]'),limitText=form.querySelector('[data-weight-limit]'),useAvailable=form.querySelector('[data-use-available]');
+ const number=new Intl.NumberFormat('es-CL',{maximumFractionDigits:2});
+ function percent(value){return number.format(value/100)+'%';}
+ function element(tag,classes,text){const node=document.createElement(tag);node.className=classes;if(text!==undefined)node.textContent=text;return node;}
+ function positionName(input){const label=input.closest('label')||options.querySelector('label[for="'+input.id+'"]');return label?label.textContent.trim():input.value;}
+ function existingGoals(input){return records.filter(function(row){return String(row.position)===input.value&&String(row.period)===period.value;});}
+ function assignedTo(input){return existingGoals(input).reduce(function(total,row){return total+Math.round(Number(row.weight)*100);},0);}
+ const budgets=Array.from(options.querySelectorAll('.form-check')).map(function(row){const input=row.querySelector('input[type=checkbox]'),note=element('span','goal-position-budget text-muted');row.append(note);return {input:input,note:note};});
+ let commonAvailable=0;
+ useAvailable.addEventListener('click',function(){if(useAvailable.disabled)return;weight.value=String(commonAvailable/100);weight.dispatchEvent(new Event('input',{bubbles:true}));});
+ function summarize(){
+  allocation.replaceChildren();
+  const selected=Array.from(options.querySelectorAll('input[type=checkbox]:checked'));
+  budgets.forEach(function(row){if(!row.input)return;const assigned=assignedTo(row.input);row.note.textContent=period.value?'Asignado a otras metas: '+percent(assigned)+' · Disponible: '+percent(Math.max(10000-assigned,0)):'Elige un período para ver el disponible.';});
+  scopeText.textContent=selected.length?'El porcentaje se aplicará a: '+selected.map(positionName).join(', ')+'.':'Elige los cargos en el paso 1.';
+  useAvailable.disabled=true;useAvailable.textContent='Usar el máximo disponible';limitText.textContent='Selecciona un período y los cargos para calcular cuánto puedes asignar.';
+  if(!period.value||!selected.length){allocation.append(element('p','small text-muted mb-0','Selecciona el período y al menos un cargo para ver el porcentaje disponible.'));return;}
+  const option=measuring.options[measuring.selectedIndex];
+  const counts=active.checked&&option&&option.value&&option.dataset.countsWeight!=='0';
+  commonAvailable=Math.min.apply(null,selected.map(function(input){return Math.max(10000-assignedTo(input),0);}));
+  const limiting=selected.filter(function(input){return Math.max(10000-assignedTo(input),0)===commonAvailable;}).map(positionName);
+  useAvailable.disabled=!counts||commonAvailable===0;
+  useAvailable.textContent='Usar disponible: '+percent(commonAvailable);
+  limitText.textContent=selected.length>1?'Máximo para todos los cargos seleccionados: '+percent(commonAvailable)+'. El disponible más bajo corresponde a '+limiting.join(', ')+'.':'Puedes asignar hasta '+percent(commonAvailable)+' a esta meta.';
+  if(commonAvailable===0)limitText.textContent+=' Para dar un porcentaje a esta meta, ajusta primero las otras metas o cambia los cargos seleccionados.';
+  const entered=weight.value.trim()!==''&&Number.isFinite(Number(weight.value))&&Number(weight.value)>=0&&Number(weight.value)<=100?Math.round(Number(weight.value)*100):null;
+  if(!counts)allocation.append(element('p','small text-muted','Esta meta no se suma al porcentaje asignado mientras esté inactiva o no tenga un indicador activo.'));
+  allocation.append(element('p','small text-muted','Distribución para '+period.options[period.selectedIndex].textContent+'.'+(allocation.dataset.editing==='1'?' El porcentaje anterior de esta meta queda fuera del cálculo.':'')));
+  selected.forEach(function(input){
+   const goals=existingGoals(input);
+   const assigned=goals.reduce(function(total,row){return total+Math.round(Number(row.weight)*100);},0);
+   const available=Math.max(10000-assigned,0),total=assigned+(counts&&entered!==null?entered:0);
+   const card=element('div','border rounded p-3 mb-3');
+   card.append(element('h4','h6',positionName(input)));
+   card.append(element('p','small text-muted mb-2','Disponible para esta meta: '+percent(available)));
+   const metrics=element('dl','goal-allocation-metrics');
+   [['Otras metas',percent(assigned)],['Esta meta',counts?(entered===null?'Por definir':percent(entered)):'0% (sin aporte)'],['Queda libre',percent(Math.max(10000-total,0))]].forEach(function(metric){const group=element('div','');group.append(element('dt','',metric[0]),element('dd','',metric[1]));metrics.append(group);});card.append(metrics);
+   const progress=element('div','progress mb-2');progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Total con esta meta');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow',String(Math.max(0,Math.min(total,10000))/100));progress.setAttribute('aria-valuetext',percent(total));
+   const existingBar=element('div','progress-bar bg-secondary');existingBar.style.width=Math.min(assigned,10000)/100+'%';progress.append(existingBar);
+   const bar=element('div','progress-bar'+(total>10000?' bg-danger':''));bar.style.width=Math.max(0,Math.min(total,10000)-Math.min(assigned,10000))/100+'%';progress.append(bar);card.append(progress);
+   const legend=element('div','goal-allocation-legend small text-muted mb-2');legend.append(element('span','goal-legend-existing','Otras metas'),element('span','goal-legend-current','Esta meta'),element('span','goal-legend-free','Libre'));card.append(legend);
+   let message;
+   if(total>10000){message='El total sería '+percent(total)+': supera el límite en '+number.format((total-10000)/100)+' puntos porcentuales. '+(counts?'Usa como máximo '+percent(available)+' para esta meta o ajusta las otras metas de este cargo.':'Ajusta las otras metas de este cargo para volver al 100%.');}
+   else if(entered===null&&counts){message='Ingresa el porcentaje de esta meta. Puedes asignar hasta '+percent(available)+'.';}
+   else if(total===10000){message='Total: 100%. La distribución está completa.'+(counts&&available===0?' No queda porcentaje para una nueva meta; ajusta las otras metas si necesitas darle un aporte.':'');}
+   else{message='Total'+(counts?' con esta meta':' asignado')+': '+percent(total)+'. Quedan '+percent(10000-total)+' por distribuir para completar el 100%.';}
+   card.append(element('p','small mb-0'+(total>10000?' text-danger':total===10000?' text-success':''),message));
+   if(goals.length){
+    const details=element('details','mt-2');details.append(element('summary','small','Ver metas que ocupan el porcentaje ('+goals.length+')'));
+    const list=element('ul','small mt-2 mb-0 ps-3');goals.forEach(function(goal){const item=element('li','mb-1');item.append(document.createTextNode(goal.name+': '+percent(Math.round(Number(goal.weight)*100))+' · '));const link=element('a','','Editar en otra pestaña');link.href=goal.url;link.target='_blank';link.rel='noopener';item.append(link);list.append(item);});details.append(list);card.append(details);
+    details.append(element('p','small text-muted mt-2 mb-0','Si ajustas otra meta, vuelve a abrir este formulario para actualizar el disponible.'));
+   }
+   allocation.append(card);
+  });
+ }
+ weight.addEventListener('input',summarize);period.addEventListener('change',summarize);active.addEventListener('change',summarize);measuring.addEventListener('change',summarize);options.addEventListener('change',summarize);summarize();
+});}window.sgrInitializeGoalForms=setup;document.addEventListener('DOMContentLoaded',function(){setup();});document.addEventListener('sgr:page-updated',function(){setup();});setup();})();

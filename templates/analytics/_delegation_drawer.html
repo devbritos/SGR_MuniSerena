@@ -1,0 +1,31 @@
+<aside class="offcanvas offcanvas-end semaphore-drawer" tabindex="-1" id="delegation-drawer-{{ summary.delegation.pk }}" aria-labelledby="delegation-title-{{ summary.delegation.pk }}">
+    <div class="offcanvas-header">
+        <div><h2 id="delegation-title-{{ summary.delegation.pk }}">{{ summary.delegation.name }}</h2><p>{{ summary.delegation.code|default:'Sin código' }}</p>{% include 'analytics/_delegation_status.html' %}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar detalle"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="semaphore-drawer-metrics">
+            <div><span>Avance promedio</span><strong>{% if summary.average_percentage is not None %}{{ summary.average_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong></div>
+            <div><span>Objetivo esperado</span><strong>{% if period %}{{ expected_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong></div>
+            <div><span>Brecha</span><strong class="{% if summary.gap < 0 %}semaphore-negative{% elif summary.gap > 0 %}semaphore-positive{% endif %}">{% if summary.gap is not None %}{% if summary.gap > 0 %}+{% endif %}{{ summary.gap|floatformat:1 }} pp{% else %}—{% endif %}</strong></div>
+        </div>
+        <section class="semaphore-drawer-section">
+            <h3>Avance ponderado</h3>
+            {% if summary.average_percentage is not None %}
+            <div class="semaphore-progress delegation-progress" role="progressbar" aria-label="Avance de {{ summary.delegation.name }}" aria-valuenow="{{ summary.progress|floatformat:'1u' }}" aria-valuemin="0" aria-valuemax="100">
+                <span class="semaphore-bar semaphore-bar--{{ summary.status }}" style="width:{{ summary.progress|floatformat:'1u' }}%"></span>
+                <span class="delegation-progress-marker" style="left:{{ expected_percentage|floatformat:'1u' }}%" aria-hidden="true"></span>
+            </div><p>La marca indica el objetivo esperado a la fecha ({{ expected_percentage|floatformat:1 }}%).</p>
+            {% else %}<p>{% if period %}Sin metas activas para calcular el promedio.{% else %}Sin período para calcular el avance.{% endif %}</p>{% endif %}
+        </section>
+        <section class="semaphore-drawer-section"><h3>Funcionarios</h3><dl><div><dt>Total de funcionarios</dt><dd>{{ summary.functionary_count }}</dd></div><div><dt>Con metas asignadas</dt><dd>{{ summary.measured_functionary_count }}</dd></div></dl></section>
+        {% if period %}
+            {% include 'analytics/_completed_attention_metric.html' with completed_count=summary.completed_attentions weighted=summary.has_attention_goal %}
+            {% include 'analytics/_commitment_percentages.html' with metrics=summary.commitments weighted=summary.has_commitment_goals %}
+        {% endif %}
+        <div class="semaphore-drawer-actions">
+            <a href="{{ summary.detail_url }}" class="btn btn-primary">Ver funcionarios <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            {% if user.is_superuser or user.functionary.is_admin %}{% if user|can_visit:'configuration:goal_create' %}{% if period %}<a class="btn btn-outline-danger" href="{% url 'configuration:goal_create' %}?period={{ period.pk }}">Configurar meta</a>{% endif %}{% endif %}{% endif %}
+        </div>
+    </div>
+</aside>

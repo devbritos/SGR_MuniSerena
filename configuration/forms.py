@@ -1,6 +1,7 @@
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
+from django.urls import reverse
 
 from personal.models import Position
 
@@ -14,6 +15,7 @@ class MeasuringChoiceSelect(forms.Select):
         item = getattr(value, 'instance', None)
         if item:
             option['attrs']['data-source'] = item.calculation_method
+            option['attrs']['data-counts-weight'] = '1' if item.validity and not item.deleted_at else '0'
         return option
 
 
@@ -168,7 +170,7 @@ class GoalForm(forms.ModelForm):
         help_texts = {
             'measuring': 'Ítem cuyo avance se calculará para cada cargo seleccionado.',
             'period': 'Período en el que se evaluará el cumplimiento.',
-            'weight': 'Importancia de esta meta en el resultado total. La suma por cargo y período no puede superar 100%.',
+            'weight': 'Parte del resultado total que corresponde a esta meta. Por ejemplo, 25% equivale a una cuarta parte. La suma por cargo y período no puede superar 100%.',
             'validity': 'Las metas inactivas se conservan en el historial, pero no se consideran en el cálculo.',
             'target_value': 'Cantidad o porcentaje objetivo. Para compromisos: 80 significa 80% de cumplidos; 10 significa máximo 10% de pendientes.',
             'unity': 'Unidad usada para interpretar el valor objetivo, por ejemplo: atenciones o actividades.',
@@ -211,6 +213,26 @@ class GoalForm(forms.ModelForm):
             current = default_period(Period.objects.all())
             if current:
                 self.initial['period'] = current.pk
+
+    @property
+    def weight_allocation_data(self):
+        goals = Goal.objects.filter(
+            deleted_at__isnull=True, validity=True,
+            measuring__validity=True, measuring__deleted_at__isnull=True,
+            position__in=self.fields['positions'].queryset,
+            period__in=self.fields['period'].queryset,
+        )
+        if self.instance.pk:
+            if self.instance.group_id:
+                goals = goals.exclude(group_id=self.instance.group_id)
+            else:
+                goals = goals.exclude(pk=self.instance.pk)
+        return [
+            {'position': goal.position_id, 'period': goal.period_id,
+             'weight': str(goal.weight), 'name': goal.measuring.service,
+             'url': reverse('configuration:goal_update', args=[goal.pk])}
+            for goal in goals.select_related('measuring').order_by('measuring__service', 'pk')
+        ]
 
     def clean(self):
         cleaned_data = super().clean()
@@ -272,8 +294,12 @@ class GoalForm(forms.ModelForm):
                 self.add_error(
                     'weight',
                     (
-                        f'La ponderación total del cargo "{position.name}" '
-                        'superaría el 100% en este período.'
+                        f'El cargo "{position.name}" ya tiene {existing_weight:g}% asignado '
+                        f'en {period.display_label}. Con esta meta de {weight:g}%, '
+                        f'el total sería {existing_weight + weight:g}% '
+                        f'(excede el límite en {existing_weight + weight - 100:g} puntos porcentuales). '
+                        f'Disponible para esta meta: {max(100 - existing_weight, 0):g}%. '
+                        'Reduce este porcentaje o ajusta las otras metas del cargo en este período.'
                     ),
                 )
 
