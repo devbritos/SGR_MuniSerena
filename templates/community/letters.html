@@ -1,0 +1,25 @@
+{% extends 'community/base.html' %}
+{% block title %}Cartas de mi junta{% endblock %}
+{% block content %}
+<header class="board-page-header">
+  <div><h1>Cartas de mi junta</h1><p>Consulta el estado y las respuestas de la delegación.</p></div>
+  {% if member.can_send_letters %}<a class="btn btn-primary" href="{% url 'community:letter_create' %}"><i class="bi bi-envelope-plus" aria-hidden="true"></i> Enviar carta</a>{% endif %}
+</header>
+<div class="card board-section">
+  {% for letter in page_obj %}
+    <a href="{% url 'community:letter_detail' letter.pk %}" class="board-letter-row">
+      <span class="board-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+      <span class="board-letter-text"><strong>{{ letter.subject|truncatechars:150 }}</strong><small>Carta #{{ letter.pk }} · {{ letter.received_at|date:'d/m/Y' }}</small></span>
+      <span class="board-badge">{{ letter.get_state_display }}</span>
+      <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+    </a>
+  {% empty %}
+    <div class="board-empty">
+      <span class="board-icon"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+      <h2 class="h5">Todavía no hay cartas</h2>
+      <p class="text-muted mb-0">Aquí aparecerán las cartas que envíe la directiva.</p>
+    </div>
+  {% endfor %}
+</div>
+{% include 'community/_pagination.html' %}
+{% endblock %}

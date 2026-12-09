@@ -30,6 +30,12 @@ if not SECRET_KEY:
  
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
+CUSTOM_ERROR_PAGES_IN_DEBUG = config(
+    'CUSTOM_ERROR_PAGES_IN_DEBUG',
+    default=True,
+    cast=bool,
+)
+SEED_USER_PASSWORD = config('SEED_USER_PASSWORD', default='')
  
 ALLOWED_HOSTS = config(
     'ALLOWED_HOSTS',
@@ -41,6 +47,7 @@ CSRF_TRUSTED_ORIGINS = config(
     default='http://3.82.124.141',
     cast=Csv(),
 )
+CSRF_FAILURE_VIEW = 'core.error_views.csrf_failure'
 
 # Enable these only after HTTPS is configured on the AWS endpoint.
 SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
@@ -53,12 +60,14 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 # Application definition
  
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'channels',
     "crispy_forms",
     "crispy_bootstrap5",
     "core",
@@ -68,15 +77,20 @@ INSTALLED_APPS = [
     "analytics",
     "configuration",
     "atenciones",
+    "correspondence",
+    "events",
+    "organizations",
 ]
  
 MIDDLEWARE = [
+    'core.middleware.CustomErrorPagesMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.role_access.DocumentRoleAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -89,6 +103,10 @@ TEMPLATES = [
         'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
+            'builtins': ['core.templatetags.role_access'],
+            'libraries': {
+                'semaphore': 'analytics.templatetags.semaphore',
+            },
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
@@ -99,6 +117,29 @@ TEMPLATES = [
 ]
  
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = 'config.asgi.application'
+
+REDIS_URL = config('REDIS_URL', default='')
+if DEBUG:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+elif REDIS_URL:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [REDIS_URL],
+            },
+        },
+    }
+else:
+    raise ImproperlyConfigured(
+        'Define REDIS_URL para habilitar las actualizaciones en tiempo real.'
+    )
+
 EMAIL_HOST = config('EMAIL_HOST', default='')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
@@ -122,15 +163,29 @@ DEFAULT_FROM_EMAIL = config(
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-    # Producción (AWS con MariaDB)
-DATABASES = {
+DB_HOST = config('DB_HOST', default='')
+DB_PORT = config('DB_PORT', default='3306', cast=int)
+DB_NAME = config('DB_NAME', default='')
+DB_USER = config('DB_USER', default='')
+MYSQL_CONFIGURED = bool(DB_HOST and DB_NAME and DB_USER and DB_PORT not in (80, 8000, 8080))
+USE_SQLITE = config('USE_SQLITE', default=not MYSQL_CONFIGURED, cast=bool)
+
+if USE_SQLITE:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.mysql',
-            'NAME': config('DB_NAME', 'dbsgr'),
-            'USER': config('DB_USER', 'admin_sgr'),
+            'NAME': DB_NAME,
+            'USER': DB_USER,
             'PASSWORD': config('DB_PASSWORD', default=''),
-            'HOST': config('DB_HOST'),
-            'PORT': config('DB_PORT', default='3306'),
+            'HOST': DB_HOST,
+            'PORT': DB_PORT,
             'OPTIONS': {
                 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
             },

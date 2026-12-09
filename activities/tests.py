@@ -3,6 +3,7 @@ from datetime import timedelta
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
@@ -66,6 +67,43 @@ class StaffEvidenceAccessTests(TestCase):
         )
         self.client.force_login(self.staff_user)
 
+    def test_new_activity_defaults_registration_date_to_chile_today(self):
+        self.client.force_login(self.owner_user)
+
+        response = self.client.get(reverse('activities:activity_create'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'value="{timezone.localdate().isoformat()}"',
+        )
+        self.assertRegex(
+            response.content.decode(),
+            r'<input[^>]*type="date"[^>]*disabled',
+        )
+
+    def test_new_activity_ignores_a_submitted_past_registration_date(self):
+        self.client.force_login(self.owner_user)
+        payload = {
+            'date': (timezone.localdate() - timedelta(days=1)).isoformat(),
+            'measuring': self.activity.measuring_id,
+            'application': 'Solicitud registrada hoy',
+            'taken_action': 'Gestión realizada',
+            'quantity': 1,
+            'name_contact': 'Contacto',
+            'telephone_contact': '12345678',
+            'submission_key': 'ab69c50d-37a0-4795-9d99-a29937f2b021',
+        }
+
+        response = self.client.post(
+            reverse('activities:activity_create'),
+            payload,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        activity = Activity.objects.get(application='Solicitud registrada hoy')
+        self.assertEqual(activity.date, timezone.localdate())
+
     def test_staff_can_view_other_users_activities_and_evidences(self):
         activities_response = self.client.get(reverse('activities:activity_list'))
         evidences_response = self.client.get(reverse('activities:evidence_list'))
@@ -77,11 +115,69 @@ class StaffEvidenceAccessTests(TestCase):
         self.assertContains(activities_response, self.activity.application)
         self.assertContains(activities_response, 'Actividades')
         self.assertContains(activities_response, 'Tubo de Trabajo')
+        self.assertContains(activities_response, 'Seguimiento de cartas')
         self.assertContains(activities_response, 'Evidencias')
         self.assertEqual(activity_edit_response.status_code, 200)
         self.assertEqual(evidences_response.status_code, 200)
         self.assertContains(evidences_response, self.evidence.name)
-        self.assertContains(evidences_response, 'Validar')
+        self.assertContains(evidences_response, 'Validar evidencia')
+
+    def test_evidence_list_has_prominent_validation_action_without_eye_button(self):
+        response = self.client.get(reverse('activities:evidence_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Validar evidencia')
+        self.assertContains(response, 'btn-evidence-validate')
+        self.assertNotRegex(
+            response.content.decode(),
+            r'<table[^>]*data-list-modal-table',
+        )
+
+    def test_activity_list_shows_responsible_functionary(self):
+        response = self.client.get(reverse('activities:activity_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.functionary.full_name)
+
+    def test_activity_list_filters_and_displays_period_in_kanban_view(self):
+        today = timezone.localdate()
+        period = Period.objects.create(
+            start_date=today - timedelta(days=1),
+            end_date=today + timedelta(days=1),
+            computable_days=3,
+            status=True,
+            version_parameter='0',
+            minimum_threshold=0,
+            maximum_computable_days=3,
+            semaphore='SGR',
+        )
+        outside_activity = Activity.objects.create(
+            date=today + timedelta(days=10),
+            application='Actividad fuera del período',
+            taken_action='Acción posterior.',
+            name_contact='Contacto posterior',
+            telephone_contact='12345678',
+            functionary=self.functionary,
+            measuring=self.activity.measuring,
+        )
+
+        response = self.client.get(
+            reverse('activities:activity_list'),
+            {'period': period.pk, 'view': 'kanban'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selected_period'], period)
+        self.assertContains(
+            response,
+            f'{period.start_date:%d/%m/%Y} al {period.end_date:%d/%m/%Y}',
+        )
+        self.assertContains(response, self.activity.application)
+        self.assertNotContains(response, outside_activity.application)
+        self.assertEqual(
+            response.context['kanban_columns'][0]['items'],
+            [self.activity],
+        )
 
     def test_evidence_upload_form_uses_spanish_labels_and_guidance(self):
         self.client.force_login(self.owner_user)
@@ -102,6 +198,21 @@ class StaffEvidenceAccessTests(TestCase):
         self.assertNotContains(response, '>Name<')
         self.assertNotContains(response, '>Author<')
 
+    def test_evidence_validation_form_uses_spanish_labels_and_dark_modal_header(self):
+        response = self.client.get(
+            reverse('activities:evidence_validate', args=[self.evidence.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Decisión de validación')
+        self.assertContains(response, 'Aprobar evidencia')
+        self.assertContains(response, 'Rechazar evidencia')
+        self.assertContains(response, 'Observaciones de validación')
+        self.assertContains(response, 'evidence-validation-card')
+        self.assertContains(response, 'btn-evidence-validate')
+        self.assertNotContains(response, 'Validity state')
+        self.assertNotContains(response, 'Observations validity')
+
     def test_staff_can_approve_other_users_evidence(self):
         response = self.client.post(
             reverse('activities:evidence_validate', args=[self.evidence.pk]),
@@ -115,6 +226,46 @@ class StaffEvidenceAccessTests(TestCase):
         self.evidence.refresh_from_db()
         self.assertEqual(self.evidence.validity_state, Evidence.Validity.APPROVED)
         self.assertEqual(self.evidence.date_validity, timezone.localdate())
+
+    def test_staff_can_view_evidence_file_through_authenticated_route(self):
+        file_url = reverse('activities:evidence_file', args=[self.evidence.pk])
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                self.evidence.file.save(
+                    'respaldo.pdf',
+                    ContentFile(b'%PDF-1.4 evidencia de prueba'),
+                )
+
+                response = self.client.get(file_url)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response['Content-Type'], 'application/pdf')
+                self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+                self.assertIn('inline', response['Content-Disposition'])
+                self.assertEqual(
+                    b''.join(response.streaming_content),
+                    b'%PDF-1.4 evidencia de prueba',
+                )
+                response.close()
+
+                self.evidence.file.delete(save=False)
+
+        self.evidence.file = 'evidences/no-existe.pdf'
+        self.evidence.save(update_fields=['file'])
+        self.assertEqual(self.client.get(file_url).status_code, 404)
+
+    def test_user_without_evidence_scope_cannot_view_evidence_file(self):
+        user_without_functionary = User.objects.create_user(
+            username='sin_funcionario',
+            password='test-password',
+        )
+        self.client.force_login(user_without_functionary)
+
+        response = self.client.get(
+            reverse('activities:evidence_file', args=[self.evidence.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
 
     def test_functionary_cannot_review_their_own_evidence(self):
         verifier_role = Role.objects.create(role_name=Role.VERIFIER)
@@ -365,13 +516,16 @@ class ActivityValidationAndTrafficLightTests(TestCase):
         )
         self.assertEqual(
             progress_response.context['traffic_light_data'][0]['status'],
-            'green',
+            'yellow',
         )
         self.assertContains(
             progress_response,
-            'traffic-light-indicator--green',
+            'traffic-light-indicator--yellow',
         )
-        self.assertContains(progress_response, 'En línea con lo esperado')
+        self.assertGreater(
+            progress_response.context['traffic_light_data'][0]['expected_percentage'], 50,
+        )
+        self.assertContains(progress_response, 'Atención')
 
     def test_functionary_can_view_only_their_own_traffic_light(self):
         self.client.force_login(self.functionary_user)
@@ -386,6 +540,52 @@ class ActivityValidationAndTrafficLightTests(TestCase):
             ],
             [self.functionary.pk],
         )
+        self.assertContains(response, 'traffic-card--red')
+        self.assertContains(response, 'traffic-progress-marker')
+        self.assertContains(response, 'Objetivo esperado a la fecha')
+
+    def test_traffic_light_can_select_a_historical_period(self):
+        today = timezone.localdate()
+        historical_period = Period.objects.create(
+            start_date=today - timedelta(days=35),
+            end_date=today - timedelta(days=25),
+            computable_days=11,
+            status=False,
+            version_parameter='0',
+            minimum_threshold=0,
+            maximum_computable_days=11,
+            semaphore='SGR',
+        )
+        Goal.objects.create(
+            target_value=10,
+            weight=100,
+            unity='atenciones',
+            validity=True,
+            position=self.position,
+            period=historical_period,
+            measuring=self.measuring,
+        )
+        self.client.force_login(self.functionary_user)
+
+        response = self.client.get(
+            reverse('activities:traffic_light'),
+            {'period': historical_period.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['period'], historical_period)
+        self.assertContains(response, 'Período de medición')
+        self.assertContains(response, 'Finalizado')
+
+    def test_traffic_light_shows_empty_state_without_available_periods(self):
+        self.period.deleted_at = timezone.now()
+        self.period.save(update_fields=['deleted_at'])
+        self.client.force_login(self.functionary_user)
+
+        response = self.client.get(reverse('activities:traffic_light'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No hay períodos disponibles')
 
     def test_traffic_light_warns_when_validated_activity_has_no_matching_goal(self):
         Evidence.objects.create(

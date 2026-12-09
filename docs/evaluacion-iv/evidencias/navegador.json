@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "WEB-01 alta de período y meta por cargo",
+      "estado": "OK",
+      "evidencia": "01-metas-e-indicadores.mp4"
+    },
+    {
+      "id": "WEB-02 dashboard de indicadores",
+      "estado": "OK",
+      "evidencia": "01-metas-e-indicadores.mp4"
+    },
+    {
+      "id": "WEB-03 panel y agenda del coordinador",
+      "estado": "OK",
+      "evidencia": "02-perfil-coordinador.mp4"
+    },
+    {
+      "id": "WEB-04 funcionario: actividad, evidencia y compromiso en gestión",
+      "estado": "OK",
+      "evidencia": "03-compromiso-y-evidencia.mp4"
+    }
+  ],
+  "videos": [
+    "01-metas-e-indicadores.mp4",
+    "02-perfil-coordinador.mp4",
+    "03-compromiso-y-evidencia.mp4"
+  ]
+}

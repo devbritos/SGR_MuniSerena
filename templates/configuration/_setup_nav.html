@@ -1,0 +1,7 @@
+{% firstof selected_period request.GET.period as setup_period %}
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Configuración del semáforo">
+    <a href="{% url 'configuration:period_list' %}" class="btn btn-sm {% if 'period' in request.resolver_match.url_name %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if 'period' in request.resolver_match.url_name %}aria-current="page"{% endif %}>1. Períodos</a>
+    <a href="{% url 'configuration:measuring_list' %}{% if setup_period %}?period={{ setup_period|urlencode }}{% endif %}" class="btn btn-sm {% if 'measuring' in request.resolver_match.url_name %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if 'measuring' in request.resolver_match.url_name %}aria-current="page"{% endif %}>2. Indicadores</a>
+    <a href="{% url 'configuration:goal_list' %}{% if setup_period %}?period={{ setup_period|urlencode }}{% endif %}" class="btn btn-sm {% if 'goal' in request.resolver_match.url_name %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if 'goal' in request.resolver_match.url_name %}aria-current="page"{% endif %}>3. Metas por cargo</a>
+</nav>
+<p class="small text-muted mb-4">El período define cuándo se evalúa; el indicador, qué se cuenta; la meta y ponderación, cuánto se espera y cómo aporta al resultado.</p>

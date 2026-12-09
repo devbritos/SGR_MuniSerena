@@ -1,7 +1,8 @@
 from django.contrib.auth.models import User
+from django.conf import settings
 from django.db import models
 from core.models import BaseModel
-from .validators import validate_person_name
+from .validators import validate_person_name, validate_profile_photo
 
 
 class Delegation(BaseModel):
@@ -70,6 +71,8 @@ class Role(BaseModel):
     READONLY = 'READONLY'
 
     ROLE_CHOICES = [
+        ('NEIGHBORHOOD_MEMBER', 'Vecino de junta de vecinos'),
+        ('NEIGHBORHOOD_ADMIN', 'Administrador de junta de vecinos'),
         (ADMIN, 'Administrador'),
         (COORDINATOR, 'Coordinador del Sistema'),
         (DELEGATE, 'Delegado / Jefatura'),
@@ -110,7 +113,9 @@ class Role(BaseModel):
         return self.get_role_name_display()
 
     def get_role_name_display(self):
+        from .document_roles import ROLE_LABELS
         standard_names = dict(self.ROLE_CHOICES)
+        standard_names.update(ROLE_LABELS)
         return standard_names.get(self.role_name, self.role_name)
 
     @property
@@ -165,6 +170,8 @@ class Functionary(BaseModel):
         return self.functionaryrole_set.filter(
             role__role_name__iexact=role_name,
             role__is_active=True,
+            role__deleted_at__isnull=True,
+            deleted_at__isnull=True,
         ).exists()
 
 
@@ -177,6 +184,7 @@ class Functionary(BaseModel):
     def is_delegate(self):
         return (
             self.has_role('DELEGATE')
+            or self.has_role('DOC_DELEGATE')
             or self.has_role('Delegado')
             or self.has_role('COORDINATOR')
         )
@@ -247,3 +255,55 @@ class FunctionaryRole(BaseModel):
 
     def __str__(self):
         return f'{self.functionary.full_name} -> {self.role}'
+
+
+class DelegationChatMessage(models.Model):
+    delegation = models.ForeignKey(
+        Delegation,
+        on_delete=models.CASCADE,
+        related_name='chat_messages',
+    )
+    sender = models.ForeignKey(
+        Functionary,
+        on_delete=models.CASCADE,
+        related_name='chat_messages',
+    )
+    body = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+        indexes = [
+            models.Index(
+                fields=['delegation', 'created_at'],
+                name='chat_del_created_idx',
+            ),
+        ]
+        verbose_name = 'Mensaje del chat'
+        verbose_name_plural = 'Mensajes del chat'
+
+    def __str__(self):
+        return f'{self.sender.full_name}: {self.body[:50]}'
+
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='profile',
+    )
+    photo = models.ImageField(
+        upload_to='profile_photos/',
+        blank=True,
+        validators=[validate_profile_photo],
+    )
+
+    @property
+    def has_photo(self):
+        return bool(
+            self.photo
+            and self.photo.storage.exists(self.photo.name)
+        )
+
+    def __str__(self):
+        return f'Perfil de {self.user}'

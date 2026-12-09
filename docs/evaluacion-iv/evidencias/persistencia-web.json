@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "periodo": "Prueba IV · 680217",
+    "cargo": "Funcionario",
+    "objetivo": "12.00",
+    "peso": "100.00",
+    "asignada_al_cargo_del_funcionario": true
+  },
+  "evidencia": {
+    "nombre": "Respaldo evaluación IV 680300",
+    "archivo_presente": true,
+    "estado": "PENDING",
+    "actividad": "Visita de prueba IV 680300",
+    "compromiso": "Visita vecinal evaluación IV 680300",
+    "estado_compromiso": "IN_PROGRESS"
+  }
+}

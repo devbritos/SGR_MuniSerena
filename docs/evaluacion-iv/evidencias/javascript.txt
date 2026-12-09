@@ -1,0 +1,23 @@
+✔ modal inserted after page load loads the selected type and resets old options (6.0083ms)
+✔ editing keeps the selected subattention and does not fetch again (1.8769ms)
+✔ switching types repeatedly updates immediately and removes the previous selection (3.656ms)
+✔ empty catalogue explains why there are no selectable options (19.9855ms)
+✔ page refresh initializes newly inserted forms (2.0905ms)
+✔ new login starts white and pinned even with old red and unpinned preferences (4.9084ms)
+✔ explicit changes survive page navigation within the same login (2.6412ms)
+✔ the next login restores defaults after a user unpinned or changed theme (4.9689ms)
+✔ mobile stays slideable without overwriting the desktop pin preference (3.0755ms)
+✔ blocked storage keeps controls usable with in-memory choices (3.421ms)
+✔ storage quota failure cannot revive stale preferences at a new login (1.6692ms)
+✔ modal keeps existing responsible and updates immediately when delegation changes (6.3332ms)
+✔ clearing delegation removes choices from the previous delegation (3.1488ms)
+✔ delegation without responsible people explains how to continue (2.4948ms)
+✔ new forms inserted during page refresh receive the same behavior (2.7541ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 383.2561

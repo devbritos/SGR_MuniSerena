@@ -5,11 +5,13 @@ from smtplib import SMTPException
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.views import LoginView
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
 from django.db.models import F
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from .forms import (
@@ -23,6 +25,46 @@ logger = logging.getLogger(__name__)
 MAX_CODE_ATTEMPTS = 5
 RECOVERY_USER_SESSION_KEY = 'password_recovery_user_id'
 RECOVERY_CODE_SESSION_KEY = 'password_recovery_code_id'
+
+
+class SGRLoginView(LoginView):
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # A new login starts with the default layout; choices persist across pages.
+        self.request.session['ui_preferences_epoch'] = secrets.token_hex(12)
+        return response
+
+    def get_success_url(self):
+        redirect_to = self.get_redirect_url()
+        user = self.request.user
+        from organizations.community_access import portal_identity
+        if portal_identity(user)[0]:
+            return reverse('community:home')
+        functionary = getattr(user, 'functionary', None)
+        is_privileged = user.is_staff or user.is_superuser or (
+            functionary
+            and functionary.is_admin
+            and functionary.is_active
+            and functionary.deleted_at is None
+        )
+
+        if is_privileged:
+            return reverse('admin_dashboard')
+
+        if redirect_to:
+            delegation_dashboard_url = reverse('dashboard_redirect')
+            if (
+                redirect_to == delegation_dashboard_url
+                or redirect_to.split('?', 1)[0] == reverse('delegation_dashboard')
+                or redirect_to.startswith(
+                    f'{delegation_dashboard_url.rstrip("/")}/delegacion/'
+                )
+            ):
+                redirect_to = None
+            else:
+                return redirect_to
+
+        return reverse('user_dashboard')
 
 
 def password_recovery_request(request):

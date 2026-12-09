@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Mi junta de vecinos{% endblock %} · SGR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    {% include 'community/_styles.html' %}
+</head>
+<body>
+<header class="board-navbar"><div class="board-shell">
+    <div class="d-flex align-items-center justify-content-between gap-3"><a href="{% url 'community:home' %}" class="board-brand">
+        <span class="board-brand-icon"><i class="bi bi-houses" aria-hidden="true"></i></span>
+        <span>Portal de mi junta<small>{{ organization.name }}</small></span>
+    </a><form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Salir</button></form></div>
+    <nav class="board-nav" aria-label="Menú de la junta">
+        <a href="{% url 'community:home' %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}><i class="bi bi-house" aria-hidden="true"></i>Mi junta</a>
+        <a href="{% url 'community:letters' %}" {% if 'letter' in request.resolver_match.url_name %}aria-current="page"{% endif %}><i class="bi bi-envelope" aria-hidden="true"></i>Cartas</a>
+        <a href="{% url 'community:members' %}" {% if 'member' in request.resolver_match.url_name %}aria-current="page"{% endif %}><i class="bi bi-people" aria-hidden="true"></i>Integrantes</a>
+        {% if member.is_manager %}<a href="{% url 'community:board' %}" {% if request.resolver_match.url_name == 'board' %}aria-current="page"{% endif %}><i class="bi bi-person-gear" aria-hidden="true"></i>Gestionar directiva</a>{% endif %}
+        <a href="{% url 'community:profile' %}" {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}><i class="bi bi-person-circle" aria-hidden="true"></i>Mi perfil</a>
+    </nav>
+</div></header>
+<main class="board-shell">
+    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<script>
+document.querySelectorAll('form[data-submit-once]').forEach(function(form){form.addEventListener('submit',function(event){if(form.dataset.busy==='1'){event.preventDefault();return;}if(!form.checkValidity())return;form.dataset.busy='1';form.querySelectorAll('button[type="submit"]').forEach(function(button){button.disabled=true;button.textContent='Guardando…';});});});
+window.addEventListener('pageshow',function(){document.querySelectorAll('form[data-submit-once]').forEach(function(form){delete form.dataset.busy;form.querySelectorAll('button[type="submit"]').forEach(function(button){button.disabled=false;if(button.dataset.label)button.textContent=button.dataset.label;});});});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% include 'components/_action_confirmation.html' %}
+{% block extra_scripts %}{% endblock %}
+</body></html>

@@ -1,11 +1,16 @@
+import mimetypes
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.shortcuts import redirect
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy, reverse
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView, View
 from django.utils import timezone
-from configuration.models import Goal, Period
+from configuration.models import Period
+from configuration.periods import default_period
 from .models import Activity, Evidence, approved_activity_queryset
 from .forms import (
     ActivityForm,
@@ -15,12 +20,16 @@ from .forms import (
 from django.views.generic import TemplateView
 from django.db.models import Exists, OuterRef, Sum
 from core.exports import excel_response
-from core.lists import search_queryset
-from personal.models import Functionary
+from core.lists import ListControlsMixin, apply_list_sort, search_queryset
+from personal.models import Delegation, Functionary
 from core.mixins import (
     FunctionaryRequiredMixin,
     FunctionaryOrStaffRequiredMixin,
     VerifierRequiredMixin,
+)
+from analytics.calculations import (
+    calcular_porcentaje_esperado,
+    obtener_semaforo_funcionarios,
 )
 
 
@@ -40,12 +49,18 @@ def get_activity_scope(user):
 
 # ---------- Activity ----------
 
-class ActivityListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
+class ActivityListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
     model = Activity
     template_name = 'activities/activity_list.html'
     context_object_name = 'activities'
     ordering = ['-date']
     paginate_by = 20
+    sort_fields = {
+        'recent': '-date',
+        'oldest': 'date',
+        'az': ('application', 'pk'),
+        'za': ('-application', '-pk'),
+    }
 
     def get_queryset(self):
         queryset = get_activity_scope(self.request.user).select_related(
@@ -53,6 +68,33 @@ class ActivityListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, List
             'functionary__delegation',
             'measuring',
         )
+        self.periods = Period.objects.filter(
+            deleted_at__isnull=True,
+        ).order_by('-start_date', '-pk')
+        period_id = self.request.GET.get('period', '').strip()
+        self.selected_period = None
+        if period_id:
+            if not period_id.isdecimal():
+                raise Http404
+            self.selected_period = self.periods.filter(
+                pk=int(period_id),
+            ).first()
+            if self.selected_period is None:
+                raise Http404
+            queryset = queryset.filter(
+                date__range=(
+                    self.selected_period.start_date,
+                    self.selected_period.end_date,
+                )
+            )
+
+        date_from = self.request.GET.get('date_from')
+        date_to = self.request.GET.get('date_to')
+        if date_from:
+            queryset = queryset.filter(date__gte=date_from)
+        if date_to:
+            queryset = queryset.filter(date__lte=date_to)
+
         queryset = search_queryset(
             queryset,
             self.request.GET.get('q'),
@@ -65,7 +107,8 @@ class ActivityListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, List
             'functionary__names',
             'functionary__lastnames',
         )
-        return queryset.order_by(*self.ordering)
+        queryset = queryset.order_by(*self.ordering)
+        return apply_list_sort(queryset, self.request, self.sort_fields)
 
     def render_to_response(self, context, **response_kwargs):
         if self.request.GET.get('export') == 'xlsx':
@@ -99,6 +142,57 @@ class ActivityListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, List
         context['current_functionary_id'] = (
             functionary.pk if functionary is not None else None
         )
+        context['periods'] = getattr(
+            self,
+            'periods',
+            Period.objects.filter(deleted_at__isnull=True).order_by(
+                '-start_date',
+                '-pk',
+            ),
+        )
+        context['selected_period'] = getattr(self, 'selected_period', None)
+        context['selected_period_id'] = (
+            str(context['selected_period'].pk)
+            if context['selected_period']
+            else ''
+        )
+        context['selected_date_from'] = self.request.GET.get('date_from', '')
+        context['selected_date_to'] = self.request.GET.get('date_to', '')
+        context['view_mode'] = (
+            'kanban'
+            if self.request.GET.get('view') == 'kanban'
+            else 'table'
+        )
+        view_params = self.request.GET.copy()
+        for key in ('page', 'view', 'export'):
+            view_params.pop(key, None)
+        context['view_switch_params'] = view_params.urlencode()
+        if context['view_mode'] == 'kanban':
+            activities = list(context['activities'])
+            colors = {
+                'PENDING': 'warning',
+                'VALIDATED': 'success',
+                'REJECTED': 'danger',
+            }
+            context['kanban_columns'] = [
+                {
+                    'value': value,
+                    'label': label,
+                    'color': colors[value],
+                    'items': [
+                        activity
+                        for activity in activities
+                        if (
+                            activity.state_validity == value
+                            or (
+                                value == 'VALIDATED'
+                                and activity.state_validity == 'APPROVED'
+                            )
+                        )
+                    ],
+                }
+                for value, label in Activity.STATE_CHOICES
+            ]
         return context
 
 
@@ -202,12 +296,18 @@ class ActivityDeleteView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, De
 
 # ---------- Evidence ----------
 
-class EvidenceListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
+class EvidenceListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
     model = Evidence
     template_name = 'activities/evidence_list.html'
     context_object_name = 'evidences'
     ordering = ['-created_at']
     paginate_by = 20
+    sort_fields = {
+        'recent': '-created_at',
+        'oldest': 'created_at',
+        'az': ('name', 'pk'),
+        'za': ('-name', '-pk'),
+    }
 
     def get_queryset(self):
         latest_evidence = Evidence.objects.filter(
@@ -230,7 +330,8 @@ class EvidenceListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, List
             'functionary__names',
             'functionary__lastnames',
         )
-        return queryset.order_by(*self.ordering)
+        queryset = queryset.order_by(*self.ordering)
+        return apply_list_sort(queryset, self.request, self.sort_fields)
 
     def render_to_response(self, context, **response_kwargs):
         if self.request.GET.get('export') == 'xlsx':
@@ -364,6 +465,36 @@ class EvidenceValidateView(
             )
         return redirect(self.get_success_url())
 
+
+class EvidenceFileView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        evidence = get_object_or_404(
+            get_evidence_scope(request.user).filter(deleted_at__isnull=True),
+            pk=pk,
+        )
+        if not evidence.file or not evidence.file.storage.exists(evidence.file.name):
+            raise Http404('El archivo de evidencia no existe.')
+
+        content_type = mimetypes.guess_type(evidence.file.name)[0]
+        inline_types = {
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        }
+        force_download = request.GET.get('download') == '1'
+        can_display_inline = content_type in inline_types and not force_download
+        response = FileResponse(
+            evidence.file.open('rb'),
+            as_attachment=not can_display_inline,
+            filename=evidence.file.name.rsplit('/', 1)[-1],
+            content_type=content_type if can_display_inline else 'application/octet-stream',
+        )
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
+
+
 # Create your views here.
 
 
@@ -377,15 +508,48 @@ class TrafficLightView(
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
-        period = Period.objects.filter(status=True).order_by('-start_date').first()
-        
+        user = self.request.user
+        delegation_id = self.kwargs.get('delegacion_id')
+        delegation = None
+        if delegation_id is not None:
+            functionary = getattr(user, 'functionary', None)
+            if not (
+                user.is_superuser
+                or user.is_staff
+                or (
+                    functionary is not None
+                    and functionary.is_admin
+                    and functionary.is_active
+                    and functionary.deleted_at is None
+                )
+            ):
+                raise PermissionDenied
+            delegation = get_object_or_404(
+                Delegation,
+                pk=delegation_id,
+                deleted_at__isnull=True,
+            )
+            context['delegation'] = delegation
+
+        periods = Period.objects.filter(
+            deleted_at__isnull=True,
+        ).order_by('-start_date', '-pk')
+        requested_period = self.request.GET.get('period', '').strip()
+        if requested_period:
+            if not requested_period.isdecimal():
+                raise Http404
+            period = get_object_or_404(periods, pk=int(requested_period))
+        else:
+            period = default_period(periods)
+        context['periods'] = periods
+        context['selected_period_id'] = period.pk if period else None
+
         if not period:
             context['error'] = "No hay un período de medición activo configurado."
             return context
 
-        # 2. Cálculos del Período (Avance Esperado al Día)
         total_days = (period.end_date - period.start_date).days + 1
-        
+        expected_percentage = calcular_porcentaje_esperado(period, today)
         if today < period.start_date:
             elapsed_days = 0
         elif today > period.end_date:
@@ -393,119 +557,33 @@ class TrafficLightView(
         else:
             elapsed_days = (today - period.start_date).days + 1
 
-        expected_percentage = (elapsed_days / total_days * 100) if total_days > 0 else 0
-
-        # 3. Métrica por Funcionario
         functionaries = Functionary.objects.filter(
             deleted_at__isnull=True
         ).select_related('position', 'delegation')
-        user = self.request.user
-        if not user.is_superuser and not user.is_staff:
+        if delegation is not None:
+            functionaries = functionaries.filter(delegation=delegation)
+        elif not user.is_superuser and not user.is_staff:
             functionary = user.functionary
             if not functionary.has_global_scope:
-                if functionary.is_delegate:
+                if functionary.is_delegate or functionary.has_role('DOC_PLANNING'):
                     functionaries = functionaries.filter(
                         delegation=functionary.delegation
                     )
                 else:
                     functionaries = functionaries.filter(pk=functionary.pk)
-        traffic_light_data = []
-        active_goals = Goal.objects.filter(
-            period=period,
-            validity=True,
-            deleted_at__isnull=True,
-            measuring__validity=True,
-            measuring__deleted_at__isnull=True,
-        )
-        validated_activities = approved_activity_queryset(Activity.objects.filter(
-            date__range=[period.start_date, period.end_date],
-            deleted_at__isnull=True,
-            functionary__in=functionaries,
-        ))
-        context['unmatched_validated_activity_count'] = (
-            validated_activities.annotate(
-                has_active_goal=Exists(
-                    active_goals.filter(
-                        position=OuterRef('functionary__position'),
-                        measuring=OuterRef('measuring'),
-                    )
-                )
-            )
-            .filter(has_active_goal=False)
-            .count()
+        traffic_light_data, unmatched_count = obtener_semaforo_funcionarios(
+            functionaries,
+            period,
+            expected_percentage,
         )
 
-        for func in functionaries:
-            # Obtener las metas configuradas para el cargo del funcionario en este período
-            goals = active_goals.filter(
-                position=func.position,
-            ).select_related('measuring')
-            has_active_goals = goals.exists()
-
-            total_weighted_compliance = 0.0
-            matched_activity_count = 0
-
-            for goal in goals:
-                # Sumar actividades realizadas y validadas por el funcionario para esta meta/ítem
-                # Usas la suma acumulada de la cantidad:
-                achieved_query = approved_activity_queryset(Activity.objects.filter(
-                    functionary=func,
-                    measuring=goal.measuring,
-                    date__range=[period.start_date, period.end_date],
-                    deleted_at__isnull=True,
-                )).aggregate(total=Sum('quantity'))
-
-                achieved = achieved_query['total'] or 0
-                if achieved:
-                    matched_activity_count += 1
-
-                # Porcentaje de cumplimiento del ítem (Avance / Meta)
-                target_value = float(goal.target_value)
-                item_compliance = (achieved / target_value) if target_value > 0 else 0
-                # Cap de 100% por ítem antes de ponderar (opcional según reglas)
-                item_compliance = min(item_compliance, 1.0)
-
-                # Sumar al cumplimiento ponderado
-                total_weighted_compliance += item_compliance * float(goal.weight)
-
-            # 4. Determinar Estado del Semáforo (Verde, Amarillo, Rojo)
-            # Diferencia entre lo logrado y lo esperado
-            diff = total_weighted_compliance - expected_percentage
-
-            if not has_active_goals:
-                status = 'no_goal'
-                label = 'Sin meta activa para este cargo'
-            elif diff >= -5:
-                status = 'green'    # En línea o superior
-                label = 'En línea con lo esperado'
-            elif -15 <= diff < -5:
-                status = 'yellow'   # Atención
-                label = 'Atención'
-            else:
-                status = 'red'      # Bajo lo esperado
-                label = 'Bajo lo esperado'
-
-            traffic_light_data.append({
-                'functionary': func,
-                'achieved_percentage': (
-                    round(total_weighted_compliance, 1)
-                    if has_active_goals
-                    else None
-                ),
-                'expected_percentage': round(expected_percentage, 1),
-                'has_active_goals': has_active_goals,
-                'has_matched_activities': matched_activity_count > 0,
-                'status': status,
-                'label': label,
-            })
-
-        # Contexto final para el template
         context['period'] = period
         context['today'] = today
         context['total_days'] = total_days
         context['elapsed_days'] = elapsed_days
         context['expected_percentage'] = round(expected_percentage, 1)
         context['traffic_light_data'] = traffic_light_data
+        context['unmatched_validated_activity_count'] = unmatched_count
 
         return context
 
@@ -530,3 +608,7 @@ def add_pagination_context(request, context):
     query_params.pop('export', None)
     context['query_params'] = query_params.urlencode()
     context['search_query'] = request.GET.get('q', '')
+    view_params = request.GET.copy()
+    for key in ('page', 'view', 'export'):
+        view_params.pop(key, None)
+    context['view_switch_params'] = view_params.urlencode()

@@ -1,9 +1,14 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+
+from configuration.forms import MeasuringForm
+from configuration.models import Period
 
 from .models import Commitment
 from .forms import CommitmentForm
@@ -14,8 +19,15 @@ from core.mixins import (
     FunctionaryRequiredMixin,
 )
 from core.exports import excel_response
-from core.lists import search_queryset
+from core.lists import ListControlsMixin, apply_list_sort, search_queryset
 from activities.models import Activity
+
+
+def _can_create_measuring(user):
+    functionary = getattr(user, 'functionary', None)
+    return user.is_superuser or (
+        functionary is not None and functionary.is_admin
+    )
 
 
 def get_commitment_scope(user):
@@ -33,19 +45,50 @@ def get_commitment_scope(user):
         return commitments
     if functionary.is_delegate:
         return commitments.filter(functionary__delegation=functionary.delegation)
-    return commitments.filter(functionary=functionary)
+    return commitments.filter(
+        Q(functionary=functionary)
+        | Q(source_attention__functionary=functionary)
+        | Q(source_attention__followup_responsible=functionary)
+        | Q(meeting_agreement__meeting__created_by=functionary)
+    )
 
 
-class CommitmentListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
+class CommitmentListView(ListControlsMixin, LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, ListView):
     model = Commitment
     template_name = 'agenda/commitment_list.html'
     context_object_name = 'commitments'
     ordering = ['commitment_date']
     paginate_by = 20
+    sort_fields = {
+        'recent': ('-created_at', '-pk'),
+        'oldest': ('created_at', 'pk'),
+        'az': ('origin', 'pk'),
+        'za': ('-origin', '-pk'),
+    }
 
     def get_queryset(self):
         queryset = get_commitment_scope(self.request.user)
-        
+
+        self.periods = Period.objects.filter(
+            deleted_at__isnull=True,
+        ).order_by('-start_date', '-pk')
+        period_id = self.request.GET.get('period', '').strip()
+        self.selected_period = None
+        if period_id:
+            if not period_id.isdecimal():
+                raise Http404
+            self.selected_period = self.periods.filter(
+                pk=int(period_id),
+            ).first()
+            if self.selected_period is None:
+                raise Http404
+            queryset = queryset.filter(
+                commitment_date__range=(
+                    self.selected_period.start_date,
+                    self.selected_period.end_date,
+                )
+            )
+
         state = self.request.GET.get('state')
         functionary_id = self.request.GET.get('functionary')
         territory = self.request.GET.get('territory')
@@ -73,7 +116,7 @@ class CommitmentListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, Li
             'functionary__lastnames',
         )
 
-        return queryset
+        return apply_list_sort(queryset, self.request, self.sort_fields)
 
     def render_to_response(self, context, **response_kwargs):
         if self.request.GET.get('export') == 'xlsx':
@@ -134,6 +177,48 @@ class CommitmentListView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, Li
         context['selected_state'] = self.request.GET.get('state', '')
         context['selected_functionary'] = self.request.GET.get('functionary', '')
         context['selected_territory'] = self.request.GET.get('territory', '')
+        context['periods'] = getattr(
+            self,
+            'periods',
+            Period.objects.filter(deleted_at__isnull=True).order_by(
+                '-start_date',
+                '-pk',
+            ),
+        )
+        context['selected_period'] = getattr(self, 'selected_period', None)
+        context['selected_period_id'] = (
+            str(context['selected_period'].pk)
+            if context['selected_period']
+            else ''
+        )
+        context['view_mode'] = (
+            'table' if self.request.GET.get('view') == 'table' else 'kanban'
+        )
+        view_params = self.request.GET.copy()
+        for key in ('page', 'view', 'export'):
+            view_params.pop(key, None)
+        context['view_switch_params'] = view_params.urlencode()
+        if context['view_mode'] == 'kanban':
+            page_commitments = list(context['commitments'])
+            colors = {
+                Commitment.State.JOINED: 'secondary',
+                Commitment.State.PENDING: 'warning',
+                Commitment.State.IN_PROGRESS: 'primary',
+                Commitment.State.DONE: 'success',
+            }
+            context['kanban_columns'] = [
+                {
+                    'value': value,
+                    'label': label,
+                    'color': colors[value],
+                    'items': [
+                        commitment
+                        for commitment in page_commitments
+                        if commitment.state == value
+                    ],
+                }
+                for value, label in Commitment.State.choices
+            ]
         context['today'] = today
         total_count = commitments.count()
         realized_count = commitments.filter(state=Commitment.State.DONE).count()
@@ -150,6 +235,13 @@ class CommitmentCreateView(LoginRequiredMixin, FunctionaryRequiredMixin, CreateV
     form_class = CommitmentForm
     template_name = 'agenda/commitment_form.html'
     success_url = reverse_lazy('agenda:commitment_list')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['can_create_measuring'] = _can_create_measuring(self.request.user)
+        if context['can_create_measuring']:
+            context['measuring_form'] = MeasuringForm()
+        return context
 
     def get_initial(self):
         initial = super().get_initial()
@@ -221,6 +313,13 @@ class CommitmentUpdateView(LoginRequiredMixin, FunctionaryOrStaffRequiredMixin, 
     def get_queryset(self):
         return get_commitment_scope(self.request.user)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['can_create_measuring'] = _can_create_measuring(self.request.user)
+        if context['can_create_measuring']:
+            context['measuring_form'] = MeasuringForm()
+        return context
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['delegation'] = self.object.functionary.delegation
@@ -241,6 +340,11 @@ class CommitmentDeleteView(LoginRequiredMixin, AdminRequiredMixin, DeleteView):
         return get_commitment_scope(self.request.user)
 
     def form_valid(self, form):
+        agreement = getattr(self.object, 'meeting_agreement', None)
+        if agreement:
+            messages.error(self.request, 'Este compromiso respalda un acuerdo. Actualiza su estado desde la reunión para conservar la trazabilidad.')
+            from django.shortcuts import redirect
+            return redirect('agenda:meeting_detail', pk=agreement.meeting_id)
         response = super().form_valid(form)
         messages.success(self.request, 'Compromiso eliminado correctamente.')
         return response

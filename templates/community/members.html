@@ -1,0 +1,168 @@
+{% extends 'community/base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Integrantes de mi junta{% endblock %}
+{% block content %}
+<header class="board-directory-header">
+  <div class="board-directory-heading">
+    <span class="board-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+    <div>
+      <h1>Integrantes</h1>
+      <p>{{ organization.name }}</p>
+    </div>
+  </div>
+  {% if member.is_manager %}
+    <a id="add-member-button" class="btn btn-primary" href="{% url 'community:member_create' %}"
+       data-bs-toggle="modal" data-bs-target="#add-member-modal">
+      <i class="bi bi-person-plus" aria-hidden="true"></i> Agregar integrante
+    </a>
+  {% endif %}
+</header>
+<section class="card board-directory" aria-labelledby="directory-heading">
+  <div class="board-directory-caption d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <h2 class="h6 mb-0" id="directory-heading">Padrón de la junta</h2>
+    <span class="board-badge">{{ page_obj.paginator.count }} integrante{{ page_obj.paginator.count|pluralize:'s' }}</span>
+  </div>
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table{% if not member.is_manager %} board-directory-readonly{% endif %}" aria-labelledby="directory-heading">
+        <thead>
+          <tr>
+            <th scope="col">Vecino</th>
+            <th scope="col">Cargo</th>
+            {% if member.is_manager %}
+              <th scope="col">Acceso y estado</th>
+              <th scope="col" class="text-end">Acciones</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for neighbor in page_obj %}
+            <tr>
+              <td>
+                <div class="board-member">
+                  <span class="board-avatar" aria-hidden="true">{{ neighbor.names|first }}{{ neighbor.lastnames|first }}</span>
+                  <div>
+                    <strong class="board-member-name">{{ neighbor.full_name }}</strong>
+                    {% if member.is_manager and neighbor.email %}
+                      <span class="board-member-email text-muted d-block">{{ neighbor.email }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if neighbor.board_title %}
+                  <span class="board-badge">{{ neighbor.board_title }}</span>
+                {% else %}
+                  <span class="text-muted">Sin cargo directivo</span>
+                {% endif %}
+              </td>
+              {% if member.is_manager %}
+                <td>
+                  <span class="board-member-status{% if neighbor.is_active %} is-active{% endif %}">{% if neighbor.is_active %}Activo{% else %}Inactivo{% endif %}</span>
+                  <span class="small text-muted">{% if neighbor.user_id %}Con cuenta{% else %}Sin cuenta{% endif %}</span>
+                </td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'community:member_update' neighbor.pk %}?page={{ page_obj.number }}"
+                     data-bs-toggle="modal" data-bs-target="#edit-member-modal" data-member-name="{{ neighbor.full_name }}"
+                     data-member-email="{{ neighbor.email }}" data-member-phone="{{ neighbor.phone }}"
+                     aria-label="Editar a {{ neighbor.full_name }}"><i class="bi bi-pencil" aria-hidden="true"></i> Editar</a>
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="board-empty text-muted mb-0">Todavía no hay integrantes registrados.</p>
+  {% endif %}
+</section>
+{% url 'community:members' as members_url %}
+{% include 'community/_pagination.html' with pagination_url=members_url %}
+{% if member.is_manager %}
+  <div class="modal fade" id="add-member-modal" tabindex="-1" aria-labelledby="add-member-title" aria-hidden="true"{% if reopen_modal %} data-reopen{% endif %}>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content" method="post" action="{% url 'community:member_create' %}?page={{ page_obj.number }}" data-submit-once>
+        {% csrf_token %}
+        <input type="hidden" name="presentation" value="modal">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="add-member-title">Agregar integrante</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted">El vecino recibirá por correo un enlace para consultar la ficha de su junta.</p>
+          {{ form|crispy }}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" type="submit" data-label="Guardar integrante">Guardar integrante</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="modal fade" id="edit-member-modal" tabindex="-1" aria-labelledby="edit-member-title" aria-hidden="true"{% if edited_member %} data-reopen{% endif %}>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content" method="post" {% if edited_member %}action="{% url 'community:member_update' edited_member.pk %}?page={{ page_obj.number }}"{% endif %} data-submit-once>
+        {% csrf_token %}
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="edit-member-title">Editar integrante</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="fw-semibold" id="edit-member-name">{{ edited_member.full_name }}</p>
+          {{ edit_form|crispy }}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" type="submit" data-label="Guardar cambios">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if member.is_manager %}
+  <script>
+    const editMemberModal = document.getElementById('edit-member-modal');
+    const editMemberForm = editMemberModal.querySelector('form');
+    const editEmail = editMemberForm.elements.namedItem('edit-email');
+    const editPhone = editMemberForm.elements.namedItem('edit-phone');
+
+    editMemberModal.addEventListener('show.bs.modal', (event) => {
+      const trigger = event.relatedTarget;
+      if (!trigger) return;
+      editMemberForm.action = trigger.href;
+      editMemberModal.querySelector('#edit-member-name').textContent = trigger.dataset.memberName;
+      editEmail.value = trigger.dataset.memberEmail;
+      editPhone.value = trigger.dataset.memberPhone;
+      editMemberForm.querySelectorAll('.invalid-feedback, .alert-danger').forEach((error) => error.remove());
+      [editEmail, editPhone].forEach((field) => {
+        if (!field.classList.contains('is-invalid')) return;
+        field.classList.remove('is-invalid');
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      });
+    });
+    editMemberModal.addEventListener('shown.bs.modal', () => {
+      (editMemberForm.querySelector('.is-invalid') || editEmail).focus();
+    });
+    if (editMemberModal.hasAttribute('data-reopen') && window.bootstrap) {
+      bootstrap.Modal.getOrCreateInstance(editMemberModal).show();
+    }
+
+    const addMemberModal = document.getElementById('add-member-modal');
+    addMemberModal.addEventListener('shown.bs.modal', () => {
+      const firstField = addMemberModal.querySelector('.is-invalid') || addMemberModal.querySelector('#id_rut');
+      firstField?.focus();
+    });
+    if (addMemberModal.hasAttribute('data-reopen') && window.bootstrap) {
+      addMemberModal.addEventListener('hidden.bs.modal', () => {
+        document.getElementById('add-member-button').focus();
+      }, {once: true});
+      bootstrap.Modal.getOrCreateInstance(addMemberModal).show();
+    }
+  </script>
+{% endif %}
+{% endblock %}
